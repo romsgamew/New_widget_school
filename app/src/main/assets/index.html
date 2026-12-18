@@ -129,12 +129,27 @@
 
   .bg-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
   .bg-cell {
-    border-radius: 12px; height: 80px; display: flex; align-items: flex-end; justify-content: center;
-    padding: 6px; font-size: 12px; font-weight: 600; color: #fff;
+    border-radius: 12px; height: 70px; display: flex; align-items: flex-end; justify-content: center;
+    padding: 6px; font-size: 11px; font-weight: 600; color: #fff;
     text-shadow: 0 1px 3px rgba(0,0,0,.6); cursor: pointer; border: 2px solid transparent;
   }
   .bg-cell.active { border-color: #fff; }
-  .bg-note { margin-top: 10px; font-size: 13px; color: #aaa; text-align: center; }
+  .bg-btn {
+    margin-top: 10px; width: 100%; padding: 12px; border: none; border-radius: 10px;
+    background: #667eea; color: #fff; font-size: 15px; font-weight: 600; cursor: pointer;
+  }
+  .grad-preview {
+    height: 40px; border-radius: 10px; margin-top: 8px;
+    background: linear-gradient(135deg,#667eea,#764ba2);
+    transition: background 0.3s;
+  }
+  .color-row {
+    display: flex; align-items: center; gap: 10px; margin-bottom: 10px;
+  }
+  .color-row label { flex: 1; color: #aaa; font-size: 14px; }
+  .color-row input[type=color] {
+    width: 60px; height: 40px; border: none; background: none; cursor: pointer;
+  }
 </style>
 </head>
 <body>
@@ -590,21 +605,23 @@
     var c = document.getElementById('bg-container');
     if (!c) return;
     c.innerHTML = '';
+
     var title = document.createElement('div');
     title.className = 'section-title';
     title.textContent = '🎨 Фон виджета';
     c.appendChild(title);
 
+    // 1. Пресеты
     var presets = [
-      { name: 'Фиолетовый', css: 'linear-gradient(135deg,#667eea,#764ba2)' },
-      { name: 'Закат', css: 'linear-gradient(135deg,#f093fb,#f5576c)' },
-      { name: 'Океан', css: 'linear-gradient(135deg,#4facfe,#00f2fe)' },
-      { name: 'Изумруд', css: 'linear-gradient(135deg,#11998e,#38ef7d)' },
-      { name: 'Ночь', css: 'linear-gradient(135deg,#232526,#414345)' },
-      { name: 'Янтарь', css: 'linear-gradient(135deg,#f7971e,#ffd200)' }
+      { name: 'Серый', css: '#CCCCCC' },
+      { name: 'Светло-серый', css: '#E0E0E0' },
+      { name: 'Тёмно-серый', css: '#999999' },
+      { name: 'Бежевый', css: '#D6D0C4' },
+      { name: 'Ночь', css: '#2E2E2E' },
+      { name: 'Тёплый', css: '#BFB8AD' }
     ];
-    var grid = document.createElement('div');
-    grid.className = 'bg-grid';
+    var presetGrid = document.createElement('div');
+    presetGrid.className = 'bg-grid';
     presets.forEach(function (p, i) {
       var cell = document.createElement('div');
       cell.className = 'bg-cell';
@@ -612,25 +629,100 @@
       cell.textContent = p.name;
       cell.addEventListener('click', function () {
         if (window.Android && window.Android.setBgPreset) window.Android.setBgPreset(i);
-        highlight(i);
       });
-      grid.appendChild(cell);
+      presetGrid.appendChild(cell);
     });
-    c.appendChild(grid);
+    c.appendChild(presetGrid);
 
-    function highlight(idx) {
-      for (var i = 0; i < grid.children.length; i++) {
-        grid.children[i].classList.toggle('active', i === idx);
-      }
+    // 2. Картинки
+    var imgTitle = document.createElement('div');
+    imgTitle.className = 'section-title';
+    imgTitle.textContent = '🖼 Картинки';
+    c.appendChild(imgTitle);
+
+    var images = [
+      { name: 'Вода', id: 'bg_water', css: 'linear-gradient(135deg,#6DD5FA,#2980B9)' },
+      { name: 'Горы', id: 'bg_mountain', css: 'linear-gradient(135deg,#87CEEB,#4A6B7C)' },
+      { name: 'Небо', id: 'bg_sky', css: 'linear-gradient(135deg,#4facfe,#00f2fe)' },
+      { name: 'Звёзды', id: 'bg_star', css: 'linear-gradient(135deg,#0F0C29,#302B63)' }
+    ];
+    var imgGrid = document.createElement('div');
+    imgGrid.className = 'bg-grid';
+    images.forEach(function (im) {
+      var cell = document.createElement('div');
+      cell.className = 'bg-cell';
+      cell.style.background = im.css;
+      cell.textContent = im.name;
+      cell.addEventListener('click', function () {
+        if (window.Android && window.Android.setBgImage) window.Android.setBgImage(im.id);
+      });
+      imgGrid.appendChild(cell);
+    });
+    c.appendChild(imgGrid);
+
+    // 3. Свой цвет
+    var solidTitle = document.createElement('div');
+    solidTitle.className = 'section-title';
+    solidTitle.textContent = '🎨 Свой цвет';
+    c.appendChild(solidTitle);
+
+    var solidRow = document.createElement('div');
+    solidRow.className = 'color-row';
+    var solidLbl = document.createElement('label');
+    solidLbl.textContent = 'Выберите цвет:';
+    var solidInp = document.createElement('input');
+    solidInp.type = 'color';
+    solidInp.value = '#CCCCCC';
+    solidInp.addEventListener('change', function () {
+      if (window.Android && window.Android.setBgSolid) window.Android.setBgSolid(solidInp.value);
+    });
+    solidRow.appendChild(solidLbl); solidRow.appendChild(solidInp);
+    c.appendChild(solidRow);
+
+    // 4. Градиент
+    var gradTitle = document.createElement('div');
+    gradTitle.className = 'section-title';
+    gradTitle.textContent = '🌈 Градиент';
+    c.appendChild(gradTitle);
+
+    var gradRow = document.createElement('div');
+    gradRow.className = 'color-row';
+    var g1Lbl = document.createElement('label');
+    g1Lbl.textContent = 'Цвет 1:';
+    var g1 = document.createElement('input');
+    g1.type = 'color'; g1.value = '#667eea';
+    gradRow.appendChild(g1Lbl); gradRow.appendChild(g1);
+    c.appendChild(gradRow);
+
+    var gradRow2 = document.createElement('div');
+    gradRow2.className = 'color-row';
+    var g2Lbl = document.createElement('label');
+    g2Lbl.textContent = 'Цвет 2:';
+    var g2 = document.createElement('input');
+    g2.type = 'color'; g2.value = '#764ba2';
+    gradRow2.appendChild(g2Lbl); gradRow2.appendChild(g2);
+    c.appendChild(gradRow2);
+
+    var preview = document.createElement('div');
+    preview.className = 'grad-preview';
+    c.appendChild(preview);
+
+    function updatePreview() {
+      preview.style.background = 'linear-gradient(135deg,' + g1.value + ',' + g2.value + ')';
     }
-    var cur = -1;
-    if (window.Android && window.Android.getBgPreset) cur = window.Android.getBgPreset();
-    highlight(cur);
+    updatePreview();
+    g1.addEventListener('input', updatePreview);
+    g2.addEventListener('input', updatePreview);
 
-    var note = document.createElement('div');
-    note.className = 'bg-note';
-    note.textContent = 'Фон меняется на виджете сразу после выбора';
-    c.appendChild(note);
+    var saveBtn = document.createElement('button');
+    saveBtn.textContent = 'Сохранить градиент';
+    saveBtn.className = 'bg-btn';
+    saveBtn.addEventListener('click', function () {
+      if (window.Android && window.Android.setBgGradient) {
+        window.Android.setBgGradient(g1.value, g2.value);
+      }
+    });
+    c.appendChild(saveBtn);
   }
 
   function initReset() {
