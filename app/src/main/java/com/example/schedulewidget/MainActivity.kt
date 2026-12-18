@@ -1,4 +1,4 @@
-﻿package com.example.schedulewidget
+package com.example.schedulewidget
 
 import android.annotation.SuppressLint
 import android.os.Bundle
@@ -36,12 +36,31 @@ class MainActivity : AppCompatActivity() {
             }
 
             @JavascriptInterface
-            fun getBgPreset(): Int {
-                val type = ScheduleStorage.getBgType(applicationContext)
-                return if (type == "preset")
-                    ScheduleStorage.getBgValue(applicationContext).toIntOrNull() ?: 0
-                else -1
+            fun setBgSolid(color: String) {
+                ScheduleStorage.setBgSolid(applicationContext, color)
+                ScheduleWidgetProvider.updateAll(applicationContext)
             }
+
+            @JavascriptInterface
+            fun setBgGradient(color1: String, color2: String) {
+                ScheduleStorage.setBgGradient(applicationContext, color1, color2)
+                ScheduleWidgetProvider.updateAll(applicationContext)
+            }
+
+            @JavascriptInterface
+            fun setBgImage(name: String) {
+                ScheduleStorage.setBgImage(applicationContext, name)
+                ScheduleWidgetProvider.updateAll(applicationContext)
+            }
+
+            @JavascriptInterface
+            fun getBgType(): String = ScheduleStorage.getBgType(applicationContext)
+
+            @JavascriptInterface
+            fun getBgValue1(): String = ScheduleStorage.getBgValue1(applicationContext)
+
+            @JavascriptInterface
+            fun getBgValue2(): String = ScheduleStorage.getBgValue2(applicationContext)
         }, "Android")
 
         webView.loadUrl("file:///android_asset/index.html")
