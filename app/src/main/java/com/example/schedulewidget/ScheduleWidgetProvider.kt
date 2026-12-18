@@ -4,7 +4,10 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.View
 import android.widget.RemoteViews
@@ -48,20 +51,8 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             val views = RemoteViews(context.packageName, R.layout.widget_layout)
             val data = try { JSONObject(ScheduleStorage.loadRaw(context)) } catch (e: Exception) { JSONObject() }
 
-            // ---- Фон (пресеты) ----
-            val bgType = ScheduleStorage.getBgType(context)
-            val bgVal = ScheduleStorage.getBgValue(context)
-            val resId = if (bgType == "preset") {
-                when (bgVal.toIntOrNull() ?: 0) {
-                    1 -> R.drawable.bg_preset_1
-                    2 -> R.drawable.bg_preset_2
-                    3 -> R.drawable.bg_preset_3
-                    4 -> R.drawable.bg_preset_4
-                    5 -> R.drawable.bg_preset_5
-                    else -> R.drawable.bg_preset_0
-                }
-            } else R.drawable.bg_preset_0
-            views.setInt(R.id.widget_root, "setBackgroundResource", resId)
+            // ---- Фон ----
+            applyBackground(context, views)
 
             val now = Calendar.getInstance()
             val dow = now.get(Calendar.DAY_OF_WEEK)
@@ -183,29 +174,25 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                     val l = schedule[i]
                     views.setViewVisibility(rowId, View.VISIBLE)
                     when {
-                        // ТЕКУЩИЙ УРОК — сильное выделение (красные стрелки)
                         i == curIdx && curType == "lesson" -> {
                             views.setTextViewText(rowId, "➡ ${l.num}. ${l.name} ⬅")
-                            views.setTextColor(rowId, Color.parseColor("#D32F2F"))
-                            views.setInt(rowId, "setBackgroundColor", Color.TRANSPARENT)
+                            views.setInt(rowId, "setBackgroundColor", Color.parseColor("#55D32F2F"))
+                            views.setTextColor(rowId, Color.BLACK)
                         }
-                        // СЛЕДУЮЩИЙ УРОК — слабое выделение (полупрозрачные стрелки)
                         i == nextIdx && curType != "lesson" || (i == curIdx && curType == "break") -> {
                             views.setTextViewText(rowId, "⇨ ${l.num}. ${l.name} ⇦")
-                            views.setTextColor(rowId, Color.parseColor("#D32F2F"))
-                            views.setInt(rowId, "setBackgroundColor", Color.TRANSPARENT)
+                            views.setInt(rowId, "setBackgroundColor", Color.parseColor("#33D32F2F"))
+                            views.setTextColor(rowId, Color.BLACK)
                         }
                         nowMin >= l.end -> {
-                            // прошедшие — приглушённые чёрные
                             views.setTextViewText(rowId, "${l.num}. ${l.name}")
-                            views.setTextColor(rowId, Color.parseColor("#66000000"))
                             views.setInt(rowId, "setBackgroundColor", Color.TRANSPARENT)
+                            views.setTextColor(rowId, Color.parseColor("#66000000"))
                         }
                         else -> {
-                            // будущие — обычные чёрные
                             views.setTextViewText(rowId, "${l.num}. ${l.name}")
-                            views.setTextColor(rowId, Color.BLACK)
                             views.setInt(rowId, "setBackgroundColor", Color.TRANSPARENT)
+                            views.setTextColor(rowId, Color.BLACK)
                         }
                     }
                 } else {
@@ -214,6 +201,75 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             }
 
             mgr.updateAppWidget(widgetId, views)
+        }
+
+        // ---- ПРИМЕНЕНИЕ ФОНА ----
+        private fun applyBackground(context: Context, views: RemoteViews) {
+            val type = ScheduleStorage.getBgType(context)
+            val v1 = ScheduleStorage.getBgValue1(context)
+            val v2 = ScheduleStorage.getBgValue2(context)
+
+            when (type) {
+                "solid" -> {
+                    val color = parseColorSafe(v1, Color.parseColor("#CCCCCC"))
+                    val d = GradientDrawable()
+                    d.shape = GradientDrawable.RECTANGLE
+                    d.cornerRadius = dp(context, 16f)
+                    d.setColor(color)
+                    views.setImageViewBitmap(R.id.wBgColor, drawBitmapFromDrawable(context, d))
+                }
+                "gradient" -> {
+                    val c1 = parseColorSafe(v1, Color.parseColor("#CCCCCC"))
+                    val c2 = parseColorSafe(v2, Color.parseColor("#888888"))
+                    val d = GradientDrawable(
+                        GradientDrawable.Orientation.TL_BR,
+                        intArrayOf(c1, c2)
+                    )
+                    d.shape = GradientDrawable.RECTANGLE
+                    d.cornerRadius = dp(context, 16f)
+                    views.setImageViewBitmap(R.id.wBgColor, drawBitmapFromDrawable(context, d))
+                }
+                "image" -> {
+                    val resId = when (v1) {
+                        "bg_water" -> R.drawable.bg_water
+                        "bg_mountain" -> R.drawable.bg_mountain
+                        "bg_sky" -> R.drawable.bg_sky
+                        "bg_star" -> R.drawable.bg_star
+                        else -> R.drawable.bg_preset_0
+                    }
+                    val bmp = BitmapFactory.decodeResource(context.resources, resId)
+                    views.setImageViewBitmap(R.id.wBgColor, bmp)
+                }
+                else -> {
+                    val idx = v1.toIntOrNull() ?: 0
+                    val resId = when (idx) {
+                        1 -> R.drawable.bg_preset_1
+                        2 -> R.drawable.bg_preset_2
+                        3 -> R.drawable.bg_preset_3
+                        4 -> R.drawable.bg_preset_4
+                        5 -> R.drawable.bg_preset_5
+                        else -> R.drawable.bg_preset_0
+                    }
+                    views.setImageViewResource(R.id.wBgColor, resId)
+                }
+            }
+        }
+
+        private fun parseColorSafe(s: String, def: Int): Int {
+            return try { Color.parseColor(s) } catch (e: Exception) { def }
+        }
+
+        private fun dp(context: Context, v: Float): Float =
+            v * context.resources.displayMetrics.density
+
+        private fun drawBitmapFromDrawable(context: Context, d: GradientDrawable): Bitmap {
+            val w = 300
+            val h = 300
+            val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            val c = android.graphics.Canvas(bmp)
+            d.setBounds(0, 0, w, h)
+            d.draw(c)
+            return bmp
         }
 
         private fun hideAllRows(views: RemoteViews) {
