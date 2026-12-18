@@ -1,17 +1,20 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="@drawable/bg_preset_0">
+    android:background="@drawable/bg_preset_0"
+    android:padding="2dp">
 
+    <!-- Внешняя рамка -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:orientation="horizontal">
+        android:layout_height="match_parent"
+        android:orientation="horizontal"
+        android:background="@drawable/widget_frame">
 
+        <!-- ЛЕВАЯ ПОЛОВИНА -->
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="match_parent"
@@ -24,7 +27,7 @@
                 android:id="@+id/wDate"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textColor="#FFFFFF"
+                android:textColor="#000000"
                 android:textSize="9sp"
                 android:gravity="center"
                 android:maxLines="1"
@@ -34,7 +37,7 @@
                 android:id="@+id/wDow"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textColor="#E0FFFFFF"
+                android:textColor="#000000"
                 android:textSize="9sp"
                 android:gravity="center"
                 android:maxLines="1"
@@ -45,11 +48,11 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
-                android:textColor="#FFFFFF"
-                android:textSize="15sp"
+                android:textColor="#000000"
+                android:textSize="14sp"
                 android:textStyle="bold"
                 android:gravity="center"
-                android:maxLines="2"
+                android:maxLines="3"
                 android:ellipsize="end"
                 android:text="Текущий урок" />
 
@@ -58,10 +61,10 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:textColor="#E6FFFFFF"
-                android:textSize="10sp"
+                android:textColor="#000000"
+                android:textSize="9sp"
                 android:gravity="center"
-                android:maxLines="2"
+                android:maxLines="3"
                 android:ellipsize="end"
                 android:text="" />
 
@@ -70,10 +73,10 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:textColor="#DDE0FF"
+                android:textColor="#000000"
                 android:textSize="9sp"
                 android:gravity="center"
-                android:maxLines="2"
+                android:maxLines="3"
                 android:ellipsize="end"
                 android:text="" />
 
@@ -82,7 +85,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:textColor="#FFE082"
+                android:textColor="#000000"
                 android:textSize="9sp"
                 android:textStyle="bold"
                 android:gravity="center"
@@ -91,12 +94,19 @@
                 android:text="" />
         </LinearLayout>
 
+        <!-- Чёрная вертикальная разделительная линия -->
+        <View
+            android:layout_width="2dp"
+            android:layout_height="match_parent"
+            android:background="#000000" />
+
+        <!-- ПРАВАЯ ПОЛОВИНА -->
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
             android:orientation="vertical"
-            android:padding="4dp">
+            android:padding="6dp">
 
             <TextView android:id="@+id/wLes1" style="@style/WidgetLessonRow" />
             <TextView android:id="@+id/wLes2" style="@style/WidgetLessonRow" />
@@ -111,25 +121,38 @@
                 android:id="@+id/wEmptyRight"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textColor="#FFFFFF"
-                android:textSize="12sp"
+                android:textColor="#000000"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:gravity="center"
+                android:maxLines="4"
+                android:text=""
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/wRightNote"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:textColor="#000000"
+                android:textSize="9sp"
                 android:textStyle="bold"
                 android:gravity="center"
                 android:maxLines="3"
+                android:ellipsize="end"
+                android:text=""
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/wStars"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="#FFD54F"
+                android:textSize="16sp"
+                android:gravity="center"
+                android:maxLines="1"
                 android:text=""
                 android:visibility="gone" />
         </LinearLayout>
     </LinearLayout>
-
-    <TextView
-        android:id="@+id/wClock"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="#33000000"
-        android:padding="3dp"
-        android:gravity="center"
-        android:textColor="#FFFFFF"
-        android:textSize="16sp"
-        android:textStyle="bold"
-        android:text="00:00" />
 </LinearLayout>
