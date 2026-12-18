@@ -42,8 +42,8 @@ class MainActivity : AppCompatActivity() {
             }
 
             @JavascriptInterface
-            fun setBgGradient(color1: String, color2: String) {
-                ScheduleStorage.setBgGradient(applicationContext, color1, color2)
+            fun setBgGradient(c1: String, c2: String) {
+                ScheduleStorage.setBgGradient(applicationContext, c1, c2)
                 ScheduleWidgetProvider.updateAll(applicationContext)
             }
 
@@ -52,15 +52,6 @@ class MainActivity : AppCompatActivity() {
                 ScheduleStorage.setBgImage(applicationContext, name)
                 ScheduleWidgetProvider.updateAll(applicationContext)
             }
-
-            @JavascriptInterface
-            fun getBgType(): String = ScheduleStorage.getBgType(applicationContext)
-
-            @JavascriptInterface
-            fun getBgValue1(): String = ScheduleStorage.getBgValue1(applicationContext)
-
-            @JavascriptInterface
-            fun getBgValue2(): String = ScheduleStorage.getBgValue2(applicationContext)
         }, "Android")
 
         webView.loadUrl("file:///android_asset/index.html")
