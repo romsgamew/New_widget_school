@@ -6,6 +6,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
@@ -51,7 +52,6 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             val views = RemoteViews(context.packageName, R.layout.widget_layout)
             val data = try { JSONObject(ScheduleStorage.loadRaw(context)) } catch (e: Exception) { JSONObject() }
 
-            // ---- Фон ----
             applyBackground(context, views)
 
             val now = Calendar.getInstance()
@@ -203,7 +203,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             mgr.updateAppWidget(widgetId, views)
         }
 
-        // ---- ПРИМЕНЕНИЕ ФОНА ----
+        // ---- ФОН через ImageView (градиент, цвет, картинки) ----
         private fun applyBackground(context: Context, views: RemoteViews) {
             val type = ScheduleStorage.getBgType(context)
             val v1 = ScheduleStorage.getBgValue1(context)
@@ -214,20 +214,18 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                     val color = parseColorSafe(v1, Color.parseColor("#CCCCCC"))
                     val d = GradientDrawable()
                     d.shape = GradientDrawable.RECTANGLE
-                    d.cornerRadius = dp(context, 16f)
                     d.setColor(color)
-                    views.setImageViewBitmap(R.id.wBgColor, drawBitmapFromDrawable(context, d))
+                    views.setImageViewBitmap(R.id.wBgImage, drawDrawable(context, d))
                 }
                 "gradient" -> {
-                    val c1 = parseColorSafe(v1, Color.parseColor("#CCCCCC"))
-                    val c2 = parseColorSafe(v2, Color.parseColor("#888888"))
+                    val c1 = parseColorSafe(v1, Color.parseColor("#667eea"))
+                    val c2 = parseColorSafe(v2, Color.parseColor("#764ba2"))
                     val d = GradientDrawable(
                         GradientDrawable.Orientation.TL_BR,
                         intArrayOf(c1, c2)
                     )
                     d.shape = GradientDrawable.RECTANGLE
-                    d.cornerRadius = dp(context, 16f)
-                    views.setImageViewBitmap(R.id.wBgColor, drawBitmapFromDrawable(context, d))
+                    views.setImageViewBitmap(R.id.wBgImage, drawDrawable(context, d))
                 }
                 "image" -> {
                     val resId = when (v1) {
@@ -237,8 +235,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                         "bg_star" -> R.drawable.bg_star
                         else -> R.drawable.bg_preset_0
                     }
-                    val bmp = BitmapFactory.decodeResource(context.resources, resId)
-                    views.setImageViewBitmap(R.id.wBgColor, bmp)
+                    views.setImageViewResource(R.id.wBgImage, resId)
                 }
                 else -> {
                     val idx = v1.toIntOrNull() ?: 0
@@ -250,26 +247,23 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                         5 -> R.drawable.bg_preset_5
                         else -> R.drawable.bg_preset_0
                     }
-                    views.setImageViewResource(R.id.wBgColor, resId)
+                    views.setImageViewResource(R.id.wBgImage, resId)
                 }
             }
         }
 
-        private fun parseColorSafe(s: String, def: Int): Int {
-            return try { Color.parseColor(s) } catch (e: Exception) { def }
-        }
-
-        private fun dp(context: Context, v: Float): Float =
-            v * context.resources.displayMetrics.density
-
-        private fun drawBitmapFromDrawable(context: Context, d: GradientDrawable): Bitmap {
-            val w = 300
+        private fun drawDrawable(context: Context, d: GradientDrawable): Bitmap {
+            val w = 400
             val h = 300
             val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-            val c = android.graphics.Canvas(bmp)
+            val c = Canvas(bmp)
             d.setBounds(0, 0, w, h)
             d.draw(c)
             return bmp
+        }
+
+        private fun parseColorSafe(s: String, def: Int): Int {
+            return try { Color.parseColor(s) } catch (e: Exception) { def }
         }
 
         private fun hideAllRows(views: RemoteViews) {
