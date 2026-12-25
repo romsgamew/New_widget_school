@@ -127,29 +127,9 @@
   .indiv-wrap { display: none; margin-top: 10px; }
   .indiv-wrap.open { display: block; }
 
-  .bg-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-  .bg-cell {
-    border-radius: 12px; height: 70px; display: flex; align-items: flex-end; justify-content: center;
-    padding: 6px; font-size: 11px; font-weight: 600; color: #fff;
-    text-shadow: 0 1px 3px rgba(0,0,0,.6); cursor: pointer; border: 2px solid transparent;
-  }
-  .bg-cell.active { border-color: #fff; }
-  .bg-btn {
-    margin-top: 10px; width: 100%; padding: 12px; border: none; border-radius: 10px;
-    background: #667eea; color: #fff; font-size: 15px; font-weight: 600; cursor: pointer;
-  }
-  .grad-preview {
-    height: 40px; border-radius: 10px; margin-top: 8px;
-    background: linear-gradient(135deg,#667eea,#764ba2);
-    transition: background 0.3s;
-  }
-  .color-row {
-    display: flex; align-items: center; gap: 10px; margin-bottom: 10px;
-  }
+  .color-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
   .color-row label { flex: 1; color: #aaa; font-size: 14px; }
-  .color-row input[type=color] {
-    width: 60px; height: 40px; border: none; background: none; cursor: pointer;
-  }
+  .color-row input[type=range] { flex: 1; }
 </style>
 </head>
 <body>
@@ -611,118 +591,151 @@
     title.textContent = '🎨 Фон виджета';
     c.appendChild(title);
 
-    // 1. Пресеты
-    var presets = [
-      { name: 'Серый', css: '#CCCCCC' },
-      { name: 'Светло-серый', css: '#E0E0E0' },
-      { name: 'Тёмно-серый', css: '#999999' },
-      { name: 'Бежевый', css: '#D6D0C4' },
-      { name: 'Ночь', css: '#2E2E2E' },
-      { name: 'Тёплый', css: '#BFB8AD' }
-    ];
-    var presetGrid = document.createElement('div');
-    presetGrid.className = 'bg-grid';
-    presets.forEach(function (p, i) {
-      var cell = document.createElement('div');
-      cell.className = 'bg-cell';
-      cell.style.background = p.css;
-      cell.textContent = p.name;
-      cell.addEventListener('click', function () {
-        if (window.Android && window.Android.setBgPreset) window.Android.setBgPreset(i);
-      });
-      presetGrid.appendChild(cell);
+    // Кнопка «картинка сверху»
+    var btnImg = document.createElement('button');
+    btnImg.className = 'bg-btn';
+    btnImg.textContent = '🖼 Выбрать картинку (верхняя полоса)';
+    btnImg.style.cssText = 'width:100%;padding:12px;border:none;border-radius:10px;background:#667eea;color:#fff;font-size:14px;font-weight:600;cursor:pointer;margin-bottom:10px;';
+    btnImg.addEventListener('click', function () {
+      if (window.Android && window.Android.pickBgImage) window.Android.pickBgImage();
     });
-    c.appendChild(presetGrid);
+    c.appendChild(btnImg);
 
-    // 2. Картинки
-    var imgTitle = document.createElement('div');
-    imgTitle.className = 'section-title';
-    imgTitle.textContent = '🖼 Картинки';
-    c.appendChild(imgTitle);
-
-    var images = [
-      { name: 'Вода', id: 'bg_water', css: 'linear-gradient(135deg,#6DD5FA,#2980B9)' },
-      { name: 'Горы', id: 'bg_mountain', css: 'linear-gradient(135deg,#87CEEB,#4A6B7C)' },
-      { name: 'Небо', id: 'bg_sky', css: 'linear-gradient(135deg,#4facfe,#00f2fe)' },
-      { name: 'Звёзды', id: 'bg_star', css: 'linear-gradient(135deg,#0F0C29,#302B63)' }
-    ];
-    var imgGrid = document.createElement('div');
-    imgGrid.className = 'bg-grid';
-    images.forEach(function (im) {
-      var cell = document.createElement('div');
-      cell.className = 'bg-cell';
-      cell.style.background = im.css;
-      cell.textContent = im.name;
-      cell.addEventListener('click', function () {
-        if (window.Android && window.Android.setBgImage) window.Android.setBgImage(im.id);
-      });
-      imgGrid.appendChild(cell);
-    });
-    c.appendChild(imgGrid);
-
-    // 3. Свой цвет
-    var solidTitle = document.createElement('div');
-    solidTitle.className = 'section-title';
-    solidTitle.textContent = '🎨 Свой цвет';
-    c.appendChild(solidTitle);
-
-    var solidRow = document.createElement('div');
-    solidRow.className = 'color-row';
-    var solidLbl = document.createElement('label');
-    solidLbl.textContent = 'Выберите цвет:';
-    var solidInp = document.createElement('input');
-    solidInp.type = 'color';
-    solidInp.value = '#CCCCCC';
-    solidInp.addEventListener('change', function () {
-      if (window.Android && window.Android.setBgSolid) window.Android.setBgSolid(solidInp.value);
-    });
-    solidRow.appendChild(solidLbl); solidRow.appendChild(solidInp);
-    c.appendChild(solidRow);
-
-    // 4. Градиент
-    var gradTitle = document.createElement('div');
-    gradTitle.className = 'section-title';
-    gradTitle.textContent = '🌈 Градиент';
-    c.appendChild(gradTitle);
-
-    var gradRow = document.createElement('div');
-    gradRow.className = 'color-row';
-    var g1Lbl = document.createElement('label');
-    g1Lbl.textContent = 'Цвет 1:';
-    var g1 = document.createElement('input');
-    g1.type = 'color'; g1.value = '#667eea';
-    gradRow.appendChild(g1Lbl); gradRow.appendChild(g1);
-    c.appendChild(gradRow);
-
-    var gradRow2 = document.createElement('div');
-    gradRow2.className = 'color-row';
-    var g2Lbl = document.createElement('label');
-    g2Lbl.textContent = 'Цвет 2:';
-    var g2 = document.createElement('input');
-    g2.type = 'color'; g2.value = '#764ba2';
-    gradRow2.appendChild(g2Lbl); gradRow2.appendChild(g2);
-    c.appendChild(gradRow2);
-
-    var preview = document.createElement('div');
-    preview.className = 'grad-preview';
-    c.appendChild(preview);
-
-    function updatePreview() {
-      preview.style.background = 'linear-gradient(135deg,' + g1.value + ',' + g2.value + ')';
-    }
-    updatePreview();
-    g1.addEventListener('input', updatePreview);
-    g2.addEventListener('input', updatePreview);
-
-    var saveBtn = document.createElement('button');
-    saveBtn.textContent = 'Сохранить градиент';
-    saveBtn.className = 'bg-btn';
-    saveBtn.addEventListener('click', function () {
-      if (window.Android && window.Android.setBgGradient) {
-        window.Android.setBgGradient(g1.value, g2.value);
+    // Кнопка «убрать картинку»
+    var btnClear = document.createElement('button');
+    btnClear.textContent = '✖ Убрать картинку (вернуть цвет)';
+    btnClear.style.cssText = 'width:100%;padding:10px;border:none;border-radius:10px;background:#444;color:#ccc;font-size:13px;cursor:pointer;margin-bottom:14px;';
+    btnClear.addEventListener('click', function () {
+      if (window.Android && window.Android.clearBgImage) {
+        window.Android.clearBgImage();
+        buildBgUI();
       }
     });
-    c.appendChild(saveBtn);
+    c.appendChild(btnClear);
+
+    // Цветовой круг
+    var ct = document.createElement('div');
+    ct.className = 'section-title';
+    ct.textContent = '🎨 Цвет фона';
+    c.appendChild(ct);
+
+    var wrap = document.createElement('div');
+    wrap.style.cssText = 'display:flex;justify-content:center;margin:10px 0;';
+
+    var canvas = document.createElement('canvas');
+    canvas.width = 220;
+    canvas.height = 220;
+    canvas.style.cssText = 'cursor:crosshair;touch-action:none;';
+    wrap.appendChild(canvas);
+    c.appendChild(wrap);
+
+    var hexLabel = document.createElement('div');
+    hexLabel.style.cssText = 'text-align:center;color:#aaa;font-size:14px;margin-bottom:10px;';
+    hexLabel.textContent = '#CCCCCC';
+    c.appendChild(hexLabel);
+
+    var lightRow = document.createElement('div');
+    lightRow.className = 'color-row';
+    var lightLbl = document.createElement('label');
+    lightLbl.textContent = 'Яркость:';
+    var lightInp = document.createElement('input');
+    lightInp.type = 'range'; lightInp.min = '0'; lightInp.max = '100'; lightInp.value = '75';
+    lightRow.appendChild(lightLbl); lightRow.appendChild(lightInp);
+    c.appendChild(lightRow);
+
+    var ctx = canvas.getContext('2d');
+    var radius = 100;
+    var cx = 110, cy = 110;
+    var state = { h: 0, s: 0, v: 0.75 };
+    var isDown = false;
+
+    function hsvToRgb(h, s, v) {
+      var c = v * s;
+      var x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+      var m = v - c;
+      var r = 0, g = 0, b = 0;
+      if (h < 60) { r = c; g = x; b = 0; }
+      else if (h < 120) { r = x; g = c; b = 0; }
+      else if (h < 180) { r = 0; g = c; b = x; }
+      else if (h < 240) { r = 0; g = x; b = c; }
+      else if (h < 300) { r = x; g = 0; b = c; }
+      else { r = c; g = 0; b = x; }
+      return [Math.round((r + m) * 255), Math.round((g + m) * 255), Math.round((b + m) * 255)];
+    }
+    function rgbToHex(r, g, b) {
+      return '#' + [r, g, b].map(function (x) {
+        var s = x.toString(16); return s.length === 1 ? '0' + s : s;
+      }).join('').toUpperCase();
+    }
+
+    function drawWheel() {
+      var img = ctx.createImageData(canvas.width, canvas.height);
+      for (var y = 0; y < canvas.height; y++) {
+        for (var x = 0; x < canvas.width; x++) {
+          var dx = x - cx, dy = y - cy;
+          var dist = Math.sqrt(dx * dx + dy * dy);
+          var idx = (y * canvas.width + x) * 4;
+          if (dist <= radius) {
+            var ang = Math.atan2(dy, dx) * 180 / Math.PI;
+            if (ang < 0) ang += 360;
+            var sat = Math.min(1, dist / radius);
+            var rgb = hsvToRgb(ang, sat, state.v);
+            img.data[idx] = rgb[0];
+            img.data[idx + 1] = rgb[1];
+            img.data[idx + 2] = rgb[2];
+            img.data[idx + 3] = 255;
+          } else {
+            img.data[idx + 3] = 0;
+          }
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+      var selR = state.s * radius;
+      var selX = cx + selR * Math.cos(state.h * Math.PI / 180);
+      var selY = cy + selR * Math.sin(state.h * Math.PI / 180);
+      ctx.beginPath();
+      ctx.arc(selX, selY, 6, 0, 2 * Math.PI);
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    function pickFromEvent(ev) {
+      var rect = canvas.getBoundingClientRect();
+      var clientX = ev.touches ? ev.touches[0].clientX : ev.clientX;
+      var clientY = ev.touches ? ev.touches[0].clientY : ev.clientY;
+      var x = clientX - rect.left;
+      var y = clientY - rect.top;
+      var dx = x - cx, dy = y - cy;
+      var dist = Math.sqrt(dx * dx + dy * dy);
+      if (dist > radius) dist = radius;
+      var ang = Math.atan2(dy, dx) * 180 / Math.PI;
+      if (ang < 0) ang += 360;
+      state.h = ang;
+      state.s = dist / radius;
+      var rgb = hsvToRgb(state.h, state.s, state.v);
+      var hex = rgbToHex(rgb[0], rgb[1], rgb[2]);
+      hexLabel.textContent = hex;
+      if (window.Android && window.Android.setBgColor) window.Android.setBgColor(hex);
+      drawWheel();
+    }
+
+    canvas.addEventListener('mousedown', function (e) { isDown = true; pickFromEvent(e); });
+    canvas.addEventListener('mousemove', function (e) { if (isDown) pickFromEvent(e); });
+    canvas.addEventListener('mouseup', function () { isDown = false; });
+    canvas.addEventListener('touchstart', function (e) { e.preventDefault(); pickFromEvent(e); }, { passive: false });
+    canvas.addEventListener('touchmove', function (e) { e.preventDefault(); pickFromEvent(e); }, { passive: false });
+
+    lightInp.addEventListener('input', function () {
+      state.v = lightInp.value / 100;
+      drawWheel();
+      var rgb = hsvToRgb(state.h, state.s, state.v);
+      var hex = rgbToHex(rgb[0], rgb[1], rgb[2]);
+      hexLabel.textContent = hex;
+      if (window.Android && window.Android.setBgColor) window.Android.setBgColor(hex);
+    });
+
+    drawWheel();
   }
 
   function initReset() {
