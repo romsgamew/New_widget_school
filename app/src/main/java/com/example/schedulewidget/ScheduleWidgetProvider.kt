@@ -48,27 +48,48 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             val views = RemoteViews(context.packageName, R.layout.widget_layout)
             val data = try { JSONObject(ScheduleStorage.loadRaw(context)) } catch (e: Exception) { JSONObject() }
 
-            // ---- Фон на весь виджет: картинка из drawable или цвет ----
+            // ---- Фон + цвет текста ----
+            var lightBg = true // по умолчанию серый #CCCCCC — светлый
             val bgImageName = ScheduleStorage.getBgImage(context)
             if (!bgImageName.isNullOrEmpty()) {
                 val resId = context.resources.getIdentifier(bgImageName, "drawable", context.packageName)
                 if (resId != 0) {
                     views.setInt(R.id.widget_root, "setBackgroundResource", resId)
+                    lightBg = when (bgImageName) {
+                        "bg_star", "bg_night", "bg_water" -> false
+                        else -> true
+                    }
                 } else {
                     val bgColor = ScheduleStorage.getBgColor(context)
-                    views.setInt(R.id.widget_root, "setBackgroundColor",
-                        if (bgColor != 0) bgColor else Color.parseColor("#CCCCCC"))
+                    val col = if (bgColor != 0) bgColor else Color.parseColor("#CCCCCC")
+                    views.setInt(R.id.widget_root, "setBackgroundColor", col)
+                    lightBg = isLight(col)
                 }
             } else {
                 val bgColor = ScheduleStorage.getBgColor(context)
-                views.setInt(R.id.widget_root, "setBackgroundColor",
-                    if (bgColor != 0) bgColor else Color.parseColor("#CCCCCC"))
+                val col = if (bgColor != 0) bgColor else Color.parseColor("#CCCCCC")
+                views.setInt(R.id.widget_root, "setBackgroundColor", col)
+                lightBg = isLight(col)
             }
+
+            val textColor = if (lightBg) Color.BLACK else Color.WHITE
+            val dimColor = if (lightBg) Color.parseColor("#66000000") else Color.parseColor("#88FFFFFF")
 
             val now = Calendar.getInstance()
             val dow = now.get(Calendar.DAY_OF_WEEK)
             val nowMin = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
             val timeNow = SimpleDateFormat("HH:mm", Locale.getDefault()).format(now.time)
+
+            // ---- Базовые тексты ----
+            views.setTextColor(R.id.wDate, textColor)
+            views.setTextColor(R.id.wDow, textColor)
+            views.setTextColor(R.id.wStatusTitle, textColor)
+            views.setTextColor(R.id.wStatusSub, textColor)
+            views.setTextColor(R.id.wStatusDetail, textColor)
+            views.setTextColor(R.id.wHoliday, textColor)
+            views.setTextColor(R.id.wEmptyRight, textColor)
+            views.setTextColor(R.id.wRightNote, textColor)
+            views.setInt(R.id.wDivider, "setBackgroundColor", textColor)
 
             views.setTextViewText(R.id.wDate, SimpleDateFormat("dd.MM.yyyy", Locale.getDefault()).format(now.time))
             views.setTextViewText(R.id.wDow, DAYS_FULL[dow - 1])
@@ -81,6 +102,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             views.setTextViewText(R.id.wStars, "")
             views.setTextViewText(R.id.wEmptyRight, "")
 
+            // Каникулы
             val hDate = holidayDate(data)
             if (hDate != null && isOnHoliday(now, hDate)) {
                 views.setTextViewText(R.id.wStatusTitle, "Каникулы! 🎉😎")
@@ -91,14 +113,14 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 mgr.updateAppWidget(widgetId, views)
                 return
             }
-            views.setTextColor(R.id.wStatusTitle, Color.BLACK)
 
+            // Выходной
             if (dow == Calendar.SUNDAY) {
                 views.setTextViewText(R.id.wStatusTitle, "😎 Выходной день 😎")
                 views.setTextViewText(R.id.wStatusSub, "Делай Д/З и делай что душе угодно!")
                 views.setTextViewText(R.id.wStatusDetail, timeNow)
                 val nextLessons = dayLessonNames(data, "Понедельник")
-                showRows(views, nextLessons)
+                showRows(views, nextLessons, textColor)
                 views.setViewVisibility(R.id.wRightNote, View.VISIBLE)
                 views.setTextViewText(R.id.wRightNote, "Уроки на след.\nрабочий день\n(понедельник и т.д.)")
                 mgr.updateAppWidget(widgetId, views)
@@ -108,6 +130,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             val dayName = DAYS[dow - 2]
             val schedule = buildSchedule(data, dayName)
 
+            // Уроки не заданы
             if (schedule.isEmpty()) {
                 views.setTextViewText(R.id.wStatusTitle, timeNow)
                 views.setTextViewText(R.id.wStatusSub, "")
@@ -173,22 +196,22 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                         i == curIdx && curType == "lesson" -> {
                             views.setTextViewText(rowId, "➡ ${l.num}. ${l.name} ⬅")
                             views.setInt(rowId, "setBackgroundColor", Color.parseColor("#55D32F2F"))
-                            views.setTextColor(rowId, Color.BLACK)
+                            views.setTextColor(rowId, textColor)
                         }
                         i == nextIdx && curType != "lesson" || (i == curIdx && curType == "break") -> {
                             views.setTextViewText(rowId, "⇨ ${l.num}. ${l.name} ⇦")
                             views.setInt(rowId, "setBackgroundColor", Color.parseColor("#33D32F2F"))
-                            views.setTextColor(rowId, Color.BLACK)
+                            views.setTextColor(rowId, textColor)
                         }
                         nowMin >= l.end -> {
                             views.setTextViewText(rowId, "${l.num}. ${l.name}")
                             views.setInt(rowId, "setBackgroundColor", Color.TRANSPARENT)
-                            views.setTextColor(rowId, Color.parseColor("#66000000"))
+                            views.setTextColor(rowId, dimColor)
                         }
                         else -> {
                             views.setTextViewText(rowId, "${l.num}. ${l.name}")
                             views.setInt(rowId, "setBackgroundColor", Color.TRANSPARENT)
-                            views.setTextColor(rowId, Color.BLACK)
+                            views.setTextColor(rowId, textColor)
                         }
                     }
                 } else {
@@ -199,18 +222,23 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             mgr.updateAppWidget(widgetId, views)
         }
 
+        private fun isLight(color: Int): Boolean {
+            val lum = (0.299 * Color.red(color) + 0.587 * Color.green(color) + 0.114 * Color.blue(color)) / 255.0
+            return lum > 0.6
+        }
+
         private fun hideAllRows(views: RemoteViews) {
             for (id in ROW_IDS) views.setViewVisibility(id, View.GONE)
         }
 
-        private fun showRows(views: RemoteViews, names: List<String>) {
+        private fun showRows(views: RemoteViews, names: List<String>, color: Int) {
             for (i in 0 until MAX_LESSONS) {
                 val rowId = ROW_IDS[i]
                 if (i < names.size) {
                     views.setViewVisibility(rowId, View.VISIBLE)
                     views.setTextViewText(rowId, "${i + 1}. ${names[i]}")
                     views.setInt(rowId, "setBackgroundColor", Color.TRANSPARENT)
-                    views.setTextColor(rowId, Color.BLACK)
+                    views.setTextColor(rowId, color)
                 } else {
                     views.setViewVisibility(rowId, View.GONE)
                 }
