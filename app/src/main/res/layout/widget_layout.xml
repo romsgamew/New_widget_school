@@ -4,13 +4,13 @@
     android:layout_height="match_parent"
     android:orientation="vertical"
     android:background="@drawable/widget_frame"
-    android:padding="2dp">
+    android:padding="3dp">
 
     <GridLayout
         android:id="@+id/widget_root"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#CCCCCC"
+        android:background="@drawable/widget_bg_round"
         android:columnCount="3"
         android:rowCount="1"
         android:padding="4dp">
