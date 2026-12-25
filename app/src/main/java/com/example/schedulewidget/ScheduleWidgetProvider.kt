@@ -4,11 +4,7 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.View
 import android.widget.RemoteViews
@@ -126,36 +122,21 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                     val l = schedule[curIdx]
                     val next = if (nextIdx >= 0) schedule[nextIdx] else null
                     views.setTextViewText(R.id.wStatusTitle, "Текущий урок:\n${l.name}")
-                    views.setTextViewText(
-                        R.id.wStatusSub,
-                        "Следующий урок: ${next?.name ?: "—"}\nВремя до окончания урока: ${fmtDur(l.end - nowMin)}"
-                    )
-                    views.setTextViewText(
-                        R.id.wStatusDetail,
-                        "Текущее время: $timeNow\nСколько длится следующая перемена: ${fmtDur(l.br)}"
-                    )
+                    views.setTextViewText(R.id.wStatusSub, "Следующий урок: ${next?.name ?: "—"}\nВремя до окончания урока: ${fmtDur(l.end - nowMin)}")
+                    views.setTextViewText(R.id.wStatusDetail, "Текущее время: $timeNow\nСколько длится следующая перемена: ${fmtDur(l.br)}")
                 }
                 curType == "break" -> {
                     val b = schedule[curIdx]
                     val next = if (nextIdx >= 0) schedule[nextIdx] else null
                     val bLeft = (b.end + b.br) - nowMin
                     views.setTextViewText(R.id.wStatusTitle, "🎉 Перемена! 🎉")
-                    views.setTextViewText(
-                        R.id.wStatusSub,
-                        "Отдыхай и набирайся сил!\nСледующий урок: ${next?.name ?: "—"}"
-                    )
-                    views.setTextViewText(
-                        R.id.wStatusDetail,
-                        "Текущее время: $timeNow\nСколько осталось времени до окончания перемены: ${fmtDur(bLeft)}"
-                    )
+                    views.setTextViewText(R.id.wStatusSub, "Отдыхай и набирайся сил!\nСледующий урок: ${next?.name ?: "—"}")
+                    views.setTextViewText(R.id.wStatusDetail, "Текущее время: $timeNow\nСколько осталось времени до окончания перемены: ${fmtDur(bLeft)}")
                 }
                 nowMin < schedule[0].start -> {
                     val first = schedule[0]
                     views.setTextViewText(R.id.wStatusTitle, "Скоро начало:\n${first.name}")
-                    views.setTextViewText(
-                        R.id.wStatusSub,
-                        "До начала: ${fmtDur(first.start - nowMin)}\nНачало в ${fmtHHMM(first.start)}"
-                    )
+                    views.setTextViewText(R.id.wStatusSub, "До начала: ${fmtDur(first.start - nowMin)}\nНачало в ${fmtHHMM(first.start)}")
                     views.setTextViewText(R.id.wStatusDetail, "Текущее время: $timeNow")
                 }
                 else -> {
@@ -203,7 +184,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             mgr.updateAppWidget(widgetId, views)
         }
 
-        // ---- ФОН через ImageView (градиент, цвет, картинки) ----
+        // ---- ФОН (только setBackgroundColor / setBackgroundResource) ----
         private fun applyBackground(context: Context, views: RemoteViews) {
             val type = ScheduleStorage.getBgType(context)
             val v1 = ScheduleStorage.getBgValue1(context)
@@ -212,30 +193,22 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             when (type) {
                 "solid" -> {
                     val color = parseColorSafe(v1, Color.parseColor("#CCCCCC"))
-                    val d = GradientDrawable()
-                    d.shape = GradientDrawable.RECTANGLE
-                    d.setColor(color)
-                    views.setImageViewBitmap(R.id.wBgImage, drawDrawable(context, d))
+                    views.setInt(R.id.widget_root, "setBackgroundColor", color)
                 }
                 "gradient" -> {
                     val c1 = parseColorSafe(v1, Color.parseColor("#667eea"))
                     val c2 = parseColorSafe(v2, Color.parseColor("#764ba2"))
-                    val d = GradientDrawable(
-                        GradientDrawable.Orientation.TL_BR,
-                        intArrayOf(c1, c2)
-                    )
-                    d.shape = GradientDrawable.RECTANGLE
-                    views.setImageViewBitmap(R.id.wBgImage, drawDrawable(context, d))
+                    views.setInt(R.id.widget_root, "setBackgroundColor", mixColors(c1, c2))
                 }
                 "image" -> {
                     val resId = when (v1) {
-                        "bg_water" -> R.drawable.bg_water
-                        "bg_mountain" -> R.drawable.bg_mountain
-                        "bg_sky" -> R.drawable.bg_sky
-                        "bg_star" -> R.drawable.bg_star
+                        "bg_water" -> safeDrawable(context, "bg_water", R.drawable.bg_preset_0)
+                        "bg_mountain" -> safeDrawable(context, "bg_mountain", R.drawable.bg_preset_0)
+                        "bg_sky" -> safeDrawable(context, "bg_sky", R.drawable.bg_preset_0)
+                        "bg_star" -> safeDrawable(context, "bg_star", R.drawable.bg_preset_0)
                         else -> R.drawable.bg_preset_0
                     }
-                    views.setImageViewResource(R.id.wBgImage, resId)
+                    views.setInt(R.id.widget_root, "setBackgroundResource", resId)
                 }
                 else -> {
                     val idx = v1.toIntOrNull() ?: 0
@@ -247,19 +220,22 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                         5 -> R.drawable.bg_preset_5
                         else -> R.drawable.bg_preset_0
                     }
-                    views.setImageViewResource(R.id.wBgImage, resId)
+                    views.setInt(R.id.widget_root, "setBackgroundResource", resId)
                 }
             }
         }
 
-        private fun drawDrawable(context: Context, d: GradientDrawable): Bitmap {
-            val w = 400
-            val h = 300
-            val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-            val c = Canvas(bmp)
-            d.setBounds(0, 0, w, h)
-            d.draw(c)
-            return bmp
+        // безопасно ищет drawable по имени, если файла ещё нет — возвращает fallback
+        private fun safeDrawable(context: Context, name: String, fallback: Int): Int {
+            val id = context.resources.getIdentifier(name, "drawable", context.packageName)
+            return if (id != 0) id else fallback
+        }
+
+        private fun mixColors(c1: Int, c2: Int): Int {
+            val r = (Color.red(c1) + Color.red(c2)) / 2
+            val g = (Color.green(c1) + Color.green(c2)) / 2
+            val b = (Color.blue(c1) + Color.blue(c2)) / 2
+            return Color.rgb(r, g, b)
         }
 
         private fun parseColorSafe(s: String, def: Int): Int {
