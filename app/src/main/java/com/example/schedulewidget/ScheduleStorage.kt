@@ -42,9 +42,9 @@ object ScheduleStorage {
     fun getBgColor(context: Context): Int =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(KEY_BG_COLOR, 0)
 
-    fun setBgImage(context: Context, path: String) {
+    fun setBgImage(context: Context, name: String) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .edit().putString(KEY_BG_IMAGE, path).apply()
+            .edit().putString(KEY_BG_IMAGE, name).apply()
     }
 
     fun getBgImage(context: Context): String? =
