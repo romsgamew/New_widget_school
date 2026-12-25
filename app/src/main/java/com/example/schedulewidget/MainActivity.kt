@@ -30,27 +30,19 @@ class MainActivity : AppCompatActivity() {
             fun loadData(): String = ScheduleStorage.loadRaw(applicationContext)
 
             @JavascriptInterface
-            fun setBgPreset(index: Int) {
-                ScheduleStorage.setBgPreset(applicationContext, index)
-                ScheduleWidgetProvider.updateAll(applicationContext)
+            fun setBgColor(hex: String) {
+                try {
+                    val color = android.graphics.Color.parseColor(hex)
+                    ScheduleStorage.setBgColor(applicationContext, color)
+                    ScheduleWidgetProvider.updateAll(applicationContext)
+                } catch (_: Exception) {}
             }
 
             @JavascriptInterface
-            fun setBgSolid(color: String) {
-                ScheduleStorage.setBgSolid(applicationContext, color)
-                ScheduleWidgetProvider.updateAll(applicationContext)
-            }
-
-            @JavascriptInterface
-            fun setBgGradient(c1: String, c2: String) {
-                ScheduleStorage.setBgGradient(applicationContext, c1, c2)
-                ScheduleWidgetProvider.updateAll(applicationContext)
-            }
-
-            @JavascriptInterface
-            fun setBgImage(name: String) {
-                ScheduleStorage.setBgImage(applicationContext, name)
-                ScheduleWidgetProvider.updateAll(applicationContext)
+            fun getBgColor(): String {
+                val c = ScheduleStorage.getBgColor(applicationContext)
+                if (c == 0) return "#CCCCCC"
+                return String.format("#%06X", 0xFFFFFF and c)
             }
         }, "Android")
 
