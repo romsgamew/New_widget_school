@@ -4,6 +4,8 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.os.Bundle
 import android.view.View
@@ -48,17 +50,14 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             val views = RemoteViews(context.packageName, R.layout.widget_layout)
             val data = try { JSONObject(ScheduleStorage.loadRaw(context)) } catch (e: Exception) { JSONObject() }
 
-            // ---- Фон + цвет текста ----
+            // ---- Фон + определение светлый/тёмный ----
             var lightBg = true
             val bgImageName = ScheduleStorage.getBgImage(context)
             if (!bgImageName.isNullOrEmpty()) {
                 val resId = context.resources.getIdentifier(bgImageName, "drawable", context.packageName)
                 if (resId != 0) {
                     views.setInt(R.id.widget_root, "setBackgroundResource", resId)
-                    lightBg = when (bgImageName) {
-                        "bg_star", "bg_night", "bg_water" -> false
-                        else -> true
-                    }
+                    lightBg = bgIsLight(context, bgImageName)
                 } else {
                     val bgColor = ScheduleStorage.getBgColor(context)
                     val col = if (bgColor != 0) bgColor else Color.parseColor("#CCCCCC")
@@ -220,7 +219,46 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
 
         private fun isLight(color: Int): Boolean {
             val lum = (0.299 * Color.red(color) + 0.587 * Color.green(color) + 0.114 * Color.blue(color)) / 255.0
-            return lum > 0.6
+            return lum > 0.55
+        }
+
+        private fun bgIsLight(context: Context, bgImageName: String?): Boolean {
+            if (!bgImageName.isNullOrEmpty()) {
+                val resId = context.resources.getIdentifier(bgImageName, "drawable", context.packageName)
+                if (resId != 0) {
+                    return try {
+                        val bmp = BitmapFactory.decodeResource(context.resources, resId)
+                        val lum = averageLuminance(bmp)
+                        bmp.recycle()
+                        lum > 0.55
+                    } catch (_: Exception) { true }
+                }
+            }
+            val bgColor = ScheduleStorage.getBgColor(context)
+            val col = if (bgColor != 0) bgColor else Color.parseColor("#CCCCCC")
+            return isLight(col)
+        }
+
+        private fun averageLuminance(bmp: Bitmap): Double {
+            val w = bmp.width
+            val h = bmp.height
+            if (w <= 0 || h <= 0) return 0.5
+            var sum = 0.0
+            var n = 0
+            val stepX = Math.max(1, w / 20)
+            val stepY = Math.max(1, h / 20)
+            var y = 0
+            while (y < h) {
+                var x = 0
+                while (x < w) {
+                    val c = bmp.getPixel(x, y)
+                    sum += (0.299 * Color.red(c) + 0.587 * Color.green(c) + 0.114 * Color.blue(c)) / 255.0
+                    n++
+                    x += stepX
+                }
+                y += stepY
+            }
+            return if (n > 0) sum / n else 0.5
         }
 
         private fun hideAllRows(views: RemoteViews) {
