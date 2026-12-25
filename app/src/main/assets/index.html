@@ -588,21 +588,31 @@
 
     var title = document.createElement('div');
     title.className = 'section-title';
-    title.textContent = '🎨 Фон виджета';
+    title.textContent = '🎨 Фон виджета (на весь экран)';
     c.appendChild(title);
 
-    var btnImg = document.createElement('button');
-    btnImg.className = 'bg-btn';
-    btnImg.textContent = '🖼 Выбрать картинку (верхняя полоса)';
-    btnImg.style.cssText = 'width:100%;padding:12px;border:none;border-radius:10px;background:#667eea;color:#fff;font-size:14px;font-weight:600;cursor:pointer;margin-bottom:10px;';
-    btnImg.addEventListener('click', function () {
-      if (window.Android && window.Android.pickBgImage) window.Android.pickBgImage();
+    var images = [
+      { name: 'Вода', id: 'bg_water', css: 'linear-gradient(135deg,#6DD5FA,#2980B9)' },
+      { name: 'Горы', id: 'bg_mountain', css: 'linear-gradient(135deg,#87CEEB,#4A6B7C)' },
+      { name: 'Небо', id: 'bg_sky', css: 'linear-gradient(135deg,#4facfe,#00f2fe)' },
+      { name: 'Звёзды', id: 'bg_star', css: 'linear-gradient(135deg,#0F0C29,#302B63)' }
+    ];
+    var grid = document.createElement('div');
+    grid.style.cssText = 'display:grid;grid-template-columns:repeat(2,1fr);gap:10px;';
+    images.forEach(function (im) {
+      var cell = document.createElement('div');
+      cell.style.cssText = 'border-radius:12px;height:70px;display:flex;align-items:flex-end;justify-content:center;padding:6px;font-size:12px;font-weight:600;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6);cursor:pointer;background:' + im.css + ';';
+      cell.textContent = im.name;
+      cell.addEventListener('click', function () {
+        if (window.Android && window.Android.setBgImage) window.Android.setBgImage(im.id);
+      });
+      grid.appendChild(cell);
     });
-    c.appendChild(btnImg);
+    c.appendChild(grid);
 
     var btnClear = document.createElement('button');
     btnClear.textContent = '✖ Убрать картинку (вернуть цвет)';
-    btnClear.style.cssText = 'width:100%;padding:10px;border:none;border-radius:10px;background:#444;color:#ccc;font-size:13px;cursor:pointer;margin-bottom:14px;';
+    btnClear.style.cssText = 'width:100%;padding:10px;border:none;border-radius:10px;background:#444;color:#ccc;font-size:13px;cursor:pointer;margin:14px 0;';
     btnClear.addEventListener('click', function () {
       if (window.Android && window.Android.clearBgImage) {
         window.Android.clearBgImage();
