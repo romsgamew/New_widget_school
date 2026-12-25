@@ -3,9 +3,9 @@
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#CCCCCC"
+    android:background="@drawable/widget_frame"
     android:padding="4dp"
-    android:columnCount="2"
+    android:columnCount="3"
     android:rowCount="1">
 
     <!-- ЛЕВАЯ КОЛОНКА -->
@@ -90,11 +90,20 @@
             android:text="" />
     </LinearLayout>
 
+    <!-- ЧЁРНАЯ ЛИНИЯ (TextView вместо View — Honor не падает) -->
+    <TextView
+        android:layout_width="2dp"
+        android:layout_height="match_parent"
+        android:layout_column="1"
+        android:layout_gravity="fill"
+        android:background="#000000"
+        android:text="" />
+
     <!-- ПРАВАЯ КОЛОНКА -->
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="match_parent"
-        android:layout_column="1"
+        android:layout_column="2"
         android:layout_columnWeight="1"
         android:layout_gravity="fill"
         android:orientation="vertical"
