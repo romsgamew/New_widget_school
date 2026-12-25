@@ -1,335 +1,232 @@
-package com.example.schedulewidget
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@drawable/widget_frame"
+    android:padding="2dp">
 
-import android.appwidget.AppWidgetManager
-import android.appwidget.AppWidgetProvider
-import android.content.ComponentName
-import android.content.Context
-import android.graphics.Color
-import android.os.Bundle
-import android.view.View
-import android.widget.RemoteViews
-import org.json.JSONObject
-import java.text.SimpleDateFormat
-import java.util.Calendar
-import java.util.Locale
+    <GridLayout
+        android:id="@+id/widget_root"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#CCCCCC"
+        android:columnCount="3"
+        android:rowCount="1"
+        android:padding="4dp">
 
-class ScheduleWidgetProvider : AppWidgetProvider() {
+        <!-- ЛЕВАЯ КОЛОНКА -->
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_column="0"
+            android:layout_columnWeight="1"
+            android:layout_gravity="fill"
+            android:orientation="vertical"
+            android:padding="6dp"
+            android:gravity="center_horizontal">
 
-    override fun onUpdate(context: Context, mgr: AppWidgetManager, ids: IntArray) {
-        for (id in ids) updateWidget(context, mgr, id)
-        WidgetUpdateReceiver.scheduleNext(context)
-    }
+            <TextView
+                android:id="@+id/wDate"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="#000000"
+                android:textSize="9sp"
+                android:gravity="center"
+                android:maxLines="1"
+                android:text="17.12.2026" />
 
-    override fun onAppWidgetOptionsChanged(context: Context, mgr: AppWidgetManager, widgetId: Int, newOptions: Bundle) {
-        updateWidget(context, mgr, widgetId)
-    }
+            <TextView
+                android:id="@+id/wDow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="#000000"
+                android:textSize="9sp"
+                android:gravity="center"
+                android:maxLines="1"
+                android:text="Пятница" />
 
-    override fun onEnabled(context: Context) {
-        super.onEnabled(context)
-        WidgetUpdateReceiver.scheduleNext(context)
-    }
+            <TextView
+                android:id="@+id/wStatusTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:textColor="#000000"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:gravity="center"
+                android:maxLines="3"
+                android:ellipsize="end"
+                android:text="11:31" />
 
-    companion object {
-        private val DAYS = listOf("Понедельник","Вторник","Среда","Четверг","Пятница","Суббота")
-        private val DAYS_FULL = listOf("Воскресенье","Понедельник","Вторник","Среда","Четверг","Пятница","Суббота")
-        private const val MAX_LESSONS = 8
-        private val ROW_IDS = intArrayOf(
-            R.id.wLes1, R.id.wLes2, R.id.wLes3, R.id.wLes4,
-            R.id.wLes5, R.id.wLes6, R.id.wLes7, R.id.wLes8
-        )
+            <TextView
+                android:id="@+id/wStatusSub"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:textColor="#000000"
+                android:textSize="9sp"
+                android:gravity="center"
+                android:maxLines="3"
+                android:ellipsize="end"
+                android:text="" />
 
-        fun updateAll(context: Context) {
-            val mgr = AppWidgetManager.getInstance(context)
-            val ids = mgr.getAppWidgetIds(ComponentName(context, ScheduleWidgetProvider::class.java))
-            for (id in ids) updateWidget(context, mgr, id)
-        }
+            <TextView
+                android:id="@+id/wStatusDetail"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:textColor="#000000"
+                android:textSize="9sp"
+                android:gravity="center"
+                android:maxLines="3"
+                android:ellipsize="end"
+                android:text="" />
 
-        fun updateWidget(context: Context, mgr: AppWidgetManager, widgetId: Int) {
-            val views = RemoteViews(context.packageName, R.layout.widget_layout)
-            val data = try { JSONObject(ScheduleStorage.loadRaw(context)) } catch (e: Exception) { JSONObject() }
+            <TextView
+                android:id="@+id/wHoliday"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:layout_marginTop="4dp"
+                android:textColor="#000000"
+                android:textSize="10sp"
+                android:textStyle="bold"
+                android:gravity="center"
+                android:maxLines="3"
+                android:ellipsize="end"
+                android:text="" />
+        </LinearLayout>
 
-            // ---- Фон + цвет текста ----
-            var lightBg = true // по умолчанию серый #CCCCCC — светлый
-            val bgImageName = ScheduleStorage.getBgImage(context)
-            if (!bgImageName.isNullOrEmpty()) {
-                val resId = context.resources.getIdentifier(bgImageName, "drawable", context.packageName)
-                if (resId != 0) {
-                    views.setInt(R.id.widget_root, "setBackgroundResource", resId)
-                    lightBg = when (bgImageName) {
-                        "bg_star", "bg_night", "bg_water" -> false
-                        else -> true
-                    }
-                } else {
-                    val bgColor = ScheduleStorage.getBgColor(context)
-                    val col = if (bgColor != 0) bgColor else Color.parseColor("#CCCCCC")
-                    views.setInt(R.id.widget_root, "setBackgroundColor", col)
-                    lightBg = isLight(col)
-                }
-            } else {
-                val bgColor = ScheduleStorage.getBgColor(context)
-                val col = if (bgColor != 0) bgColor else Color.parseColor("#CCCCCC")
-                views.setInt(R.id.widget_root, "setBackgroundColor", col)
-                lightBg = isLight(col)
-            }
+        <!-- ЛИНИЯ -->
+        <TextView
+            android:id="@+id/wDivider"
+            android:layout_width="2dp"
+            android:layout_height="match_parent"
+            android:layout_column="1"
+            android:layout_gravity="fill"
+            android:background="#000000"
+            android:text="" />
 
-            val textColor = if (lightBg) Color.BLACK else Color.WHITE
-            val dimColor = if (lightBg) Color.parseColor("#66000000") else Color.parseColor("#88FFFFFF")
+        <!-- ПРАВАЯ КОЛОНКА -->
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_column="2"
+            android:layout_columnWeight="1"
+            android:layout_gravity="fill"
+            android:orientation="vertical"
+            android:padding="6dp">
 
-            val now = Calendar.getInstance()
-            val dow = now.get(Calendar.DAY_OF_WEEK)
-            val nowMin = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
-            val timeNow = SimpleDateFormat("HH:mm", Locale.getDefault()).format(now.time)
+            <TextView
+                android:id="@+id/wLes1"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="#000000"
+                android:textSize="10sp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:text="" />
+            <TextView
+                android:id="@+id/wLes2"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="#000000"
+                android:textSize="10sp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:text="" />
+            <TextView
+                android:id="@+id/wLes3"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="#000000"
+                android:textSize="10sp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:text="" />
+            <TextView
+                android:id="@+id/wLes4"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="#000000"
+                android:textSize="10sp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:text="" />
+            <TextView
+                android:id="@+id/wLes5"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="#000000"
+                android:textSize="10sp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:text="" />
+            <TextView
+                android:id="@+id/wLes6"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="#000000"
+                android:textSize="10sp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:text="" />
+            <TextView
+                android:id="@+id/wLes7"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="#000000"
+                android:textSize="10sp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:text="" />
+            <TextView
+                android:id="@+id/wLes8"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="#000000"
+                android:textSize="10sp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:text="" />
 
-            // ---- Базовые тексты ----
-            views.setTextColor(R.id.wDate, textColor)
-            views.setTextColor(R.id.wDow, textColor)
-            views.setTextColor(R.id.wStatusTitle, textColor)
-            views.setTextColor(R.id.wStatusSub, textColor)
-            views.setTextColor(R.id.wStatusDetail, textColor)
-            views.setTextColor(R.id.wHoliday, textColor)
-            views.setTextColor(R.id.wEmptyRight, textColor)
-            views.setTextColor(R.id.wRightNote, textColor)
-            views.setInt(R.id.wDivider, "setBackgroundColor", textColor)
+            <TextView
+                android:id="@+id/wEmptyRight"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="#000000"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:gravity="center"
+                android:maxLines="4"
+                android:text=""
+                android:visibility="gone" />
 
-            views.setTextViewText(R.id.wDate, SimpleDateFormat("dd.MM.yyyy", Locale.getDefault()).format(now.time))
-            views.setTextViewText(R.id.wDow, DAYS_FULL[dow - 1])
-            views.setTextViewText(R.id.wHoliday, holidayText(data, now))
+            <TextView
+                android:id="@+id/wRightNote"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:textColor="#000000"
+                android:textSize="9sp"
+                android:textStyle="bold"
+                android:gravity="center"
+                android:maxLines="3"
+                android:ellipsize="end"
+                android:text=""
+                android:visibility="gone" />
 
-            views.setViewVisibility(R.id.wRightNote, View.GONE)
-            views.setViewVisibility(R.id.wStars, View.GONE)
-            views.setViewVisibility(R.id.wEmptyRight, View.GONE)
-            views.setTextViewText(R.id.wRightNote, "")
-            views.setTextViewText(R.id.wStars, "")
-            views.setTextViewText(R.id.wEmptyRight, "")
-
-            // Каникулы
-            val hDate = holidayDate(data)
-            if (hDate != null && isOnHoliday(now, hDate)) {
-                views.setTextViewText(R.id.wStatusTitle, "Каникулы! 🎉😎")
-                views.setTextColor(R.id.wStatusTitle, Color.parseColor("#D32F2F"))
-                views.setTextViewText(R.id.wStatusSub, "Уроки? Какие ещё уроки?\nСейчас же... каникулы! ⚡")
-                views.setTextViewText(R.id.wStatusDetail, timeNow)
-                hideAllRows(views)
-                mgr.updateAppWidget(widgetId, views)
-                return
-            }
-
-            // Выходной
-            if (dow == Calendar.SUNDAY) {
-                views.setTextViewText(R.id.wStatusTitle, "😎 Выходной день 😎")
-                views.setTextViewText(R.id.wStatusSub, "Делай Д/З и делай что душе угодно!")
-                views.setTextViewText(R.id.wStatusDetail, timeNow)
-                val nextLessons = dayLessonNames(data, "Понедельник")
-                showRows(views, nextLessons, textColor)
-                views.setViewVisibility(R.id.wRightNote, View.VISIBLE)
-                views.setTextViewText(R.id.wRightNote, "Уроки на след.\nрабочий день\n(понедельник и т.д.)")
-                mgr.updateAppWidget(widgetId, views)
-                return
-            }
-
-            val dayName = DAYS[dow - 2]
-            val schedule = buildSchedule(data, dayName)
-
-            // Уроки не заданы
-            if (schedule.isEmpty()) {
-                views.setTextViewText(R.id.wStatusTitle, timeNow)
-                views.setTextViewText(R.id.wStatusSub, "")
-                views.setTextViewText(R.id.wStatusDetail, "")
-                hideAllRows(views)
-                views.setViewVisibility(R.id.wEmptyRight, View.VISIBLE)
-                views.setTextViewText(R.id.wEmptyRight, "У вас не заданы\nуроки в приложении!")
-                mgr.updateAppWidget(widgetId, views)
-                return
-            }
-
-            var curIdx = -1
-            var curType: String? = null
-            var nextIdx = -1
-            for (i in schedule.indices) {
-                val s = schedule[i]
-                if (nowMin in s.start until s.end) {
-                    curIdx = i; curType = "lesson"; nextIdx = if (i + 1 < schedule.size) i + 1 else -1; break
-                }
-                if (nowMin in s.end until (s.end + s.br)) {
-                    curIdx = i; curType = "break"; nextIdx = if (i + 1 < schedule.size) i + 1 else -1; break
-                }
-            }
-
-            when {
-                curType == "lesson" -> {
-                    val l = schedule[curIdx]
-                    val next = if (nextIdx >= 0) schedule[nextIdx] else null
-                    views.setTextViewText(R.id.wStatusTitle, "Текущий урок:\n${l.name}")
-                    views.setTextViewText(R.id.wStatusSub, "Следующий урок: ${next?.name ?: "—"}\nВремя до окончания урока: ${fmtDur(l.end - nowMin)}")
-                    views.setTextViewText(R.id.wStatusDetail, "$timeNow\nСколько длится следующая перемена: ${fmtDur(l.br)}")
-                }
-                curType == "break" -> {
-                    val b = schedule[curIdx]
-                    val next = if (nextIdx >= 0) schedule[nextIdx] else null
-                    val bLeft = (b.end + b.br) - nowMin
-                    views.setTextViewText(R.id.wStatusTitle, "🎉 Перемена! 🎉")
-                    views.setTextViewText(R.id.wStatusSub, "Отдыхай и набирайся сил!\nСледующий урок: ${next?.name ?: "—"}")
-                    views.setTextViewText(R.id.wStatusDetail, "$timeNow\nСколько осталось времени до окончания перемены: ${fmtDur(bLeft)}")
-                }
-                nowMin < schedule[0].start -> {
-                    val first = schedule[0]
-                    views.setTextViewText(R.id.wStatusTitle, "Скоро начало:\n${first.name}")
-                    views.setTextViewText(R.id.wStatusSub, "До начала: ${fmtDur(first.start - nowMin)}\nНачало в ${fmtHHMM(first.start)}")
-                    views.setTextViewText(R.id.wStatusDetail, timeNow)
-                }
-                else -> {
-                    val last = schedule.last()
-                    views.setTextViewText(R.id.wStatusTitle, "🎉 Уроки закончились! 🎉")
-                    views.setTextViewText(R.id.wStatusSub, "Делу время, а потехе час!")
-                    views.setTextViewText(R.id.wStatusDetail, "$timeNow\nПоследний: ${last.name} до ${fmtHHMM(last.end)}")
-                    views.setViewVisibility(R.id.wStars, View.VISIBLE)
-                    views.setTextViewText(R.id.wStars, "⭐ ⭐ ⭐")
-                }
-            }
-
-            for (i in 0 until MAX_LESSONS) {
-                val rowId = ROW_IDS[i]
-                if (i < schedule.size) {
-                    val l = schedule[i]
-                    views.setViewVisibility(rowId, View.VISIBLE)
-                    when {
-                        i == curIdx && curType == "lesson" -> {
-                            views.setTextViewText(rowId, "➡ ${l.num}. ${l.name} ⬅")
-                            views.setInt(rowId, "setBackgroundColor", Color.parseColor("#55D32F2F"))
-                            views.setTextColor(rowId, textColor)
-                        }
-                        i == nextIdx && curType != "lesson" || (i == curIdx && curType == "break") -> {
-                            views.setTextViewText(rowId, "⇨ ${l.num}. ${l.name} ⇦")
-                            views.setInt(rowId, "setBackgroundColor", Color.parseColor("#33D32F2F"))
-                            views.setTextColor(rowId, textColor)
-                        }
-                        nowMin >= l.end -> {
-                            views.setTextViewText(rowId, "${l.num}. ${l.name}")
-                            views.setInt(rowId, "setBackgroundColor", Color.TRANSPARENT)
-                            views.setTextColor(rowId, dimColor)
-                        }
-                        else -> {
-                            views.setTextViewText(rowId, "${l.num}. ${l.name}")
-                            views.setInt(rowId, "setBackgroundColor", Color.TRANSPARENT)
-                            views.setTextColor(rowId, textColor)
-                        }
-                    }
-                } else {
-                    views.setViewVisibility(rowId, View.GONE)
-                }
-            }
-
-            mgr.updateAppWidget(widgetId, views)
-        }
-
-        private fun isLight(color: Int): Boolean {
-            val lum = (0.299 * Color.red(color) + 0.587 * Color.green(color) + 0.114 * Color.blue(color)) / 255.0
-            return lum > 0.6
-        }
-
-        private fun hideAllRows(views: RemoteViews) {
-            for (id in ROW_IDS) views.setViewVisibility(id, View.GONE)
-        }
-
-        private fun showRows(views: RemoteViews, names: List<String>, color: Int) {
-            for (i in 0 until MAX_LESSONS) {
-                val rowId = ROW_IDS[i]
-                if (i < names.size) {
-                    views.setViewVisibility(rowId, View.VISIBLE)
-                    views.setTextViewText(rowId, "${i + 1}. ${names[i]}")
-                    views.setInt(rowId, "setBackgroundColor", Color.TRANSPARENT)
-                    views.setTextColor(rowId, color)
-                } else {
-                    views.setViewVisibility(rowId, View.GONE)
-                }
-            }
-        }
-
-        private fun dayLessonNames(data: JSONObject, dayName: String): List<String> {
-            val arr = data.optJSONObject("lessons")?.optJSONArray(dayName) ?: return emptyList()
-            val res = mutableListOf<String>()
-            for (i in 0 until arr.length()) {
-                val n = arr.optString(i, "").trim()
-                if (n.isNotEmpty()) res.add(n)
-            }
-            return res
-        }
-
-        private fun buildSchedule(data: JSONObject, dayName: String): List<L> {
-            val lessonsArr = data.optJSONObject("lessons")?.optJSONArray(dayName)
-            val timesObj = data.optJSONObject("lessonTimes")
-            val list = mutableListOf<L>()
-            for (i in 1..MAX_LESSONS) {
-                val name = lessonsArr?.optString(i - 1)?.trim() ?: ""
-                if (name.isEmpty()) continue
-                val t = timesObj?.optJSONObject(i.toString()) ?: continue
-                val s = parse(t.optString("start")) ?: continue
-                val e = parse(t.optString("end")) ?: continue
-                list.add(L(i, name, s, e))
-            }
-            for (j in 0 until list.size - 1) {
-                val d = list[j + 1].start - list[j].end
-                list[j].br = if (d > 0) d else 0
-            }
-            return list
-        }
-
-        private fun holidayDate(data: JSONObject): String? {
-            val d = data.optString("holidayDate", "").trim()
-            return if (d.isNotEmpty()) d else null
-        }
-
-        private fun isOnHoliday(now: Calendar, dateStr: String): Boolean {
-            val parts = dateStr.split("-")
-            if (parts.size != 3) return false
-            return try {
-                val y = parts[0].toInt(); val m = parts[1].toInt(); val d = parts[2].toInt()
-                val start = Calendar.getInstance()
-                start.set(y, m - 1, d, 0, 0, 0)
-                now.timeInMillis >= start.timeInMillis
-            } catch (e: Exception) { false }
-        }
-
-        private fun holidayText(data: JSONObject, now: Calendar): String {
-            val dateStr = data.optString("holidayDate", "").trim()
-            if (dateStr.isEmpty()) return "Время до каникул:\nукажите дату"
-            val parts = dateStr.split("-")
-            if (parts.size != 3) return "Время до каникул:\n$dateStr"
-            return try {
-                val y = parts[0].toInt(); val m = parts[1].toInt(); val d = parts[2].toInt()
-                val target = Calendar.getInstance()
-                target.set(y, m - 1, d, 0, 0, 0)
-                val diffMs = target.timeInMillis - now.timeInMillis
-                val days = Math.ceil(diffMs / 86400000.0).toInt()
-                when {
-                    days < 0 -> "Каникулы:\n$dateStr"
-                    days == 0 -> "Каникулы\nсегодня! 🎉"
-                    else -> "Время до каникул:\n$days дн."
-                }
-            } catch (e: Exception) {
-                "Время до каникул:\n$dateStr"
-            }
-        }
-
-        private fun parse(s: String): Int? {
-            val p = s.split(":")
-            if (p.size != 2) return null
-            val h = p[0].toIntOrNull() ?: return null
-            val m = p[1].toIntOrNull() ?: return null
-            return h * 60 + m
-        }
-
-        private fun fmtHHMM(min: Int): String {
-            val h = min / 60; val m = min % 60
-            return "%02d:%02d".format(h, m)
-        }
-
-        private fun fmtDur(min: Int): String {
-            val m = if (min < 0) 0 else min
-            val h = m / 60; val mm = m % 60
-            return if (h > 0) "${h}ч ${mm}м" else "${mm}м"
-        }
-
-        data class L(val num: Int, val name: String, val start: Int, val end: Int, var br: Int = 0)
-    }
-}
+            <TextView
+                android:id="@+id/wStars"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="#FFD54F"
+                android:textSize="15sp"
+                android:gravity="center"
+                android:maxLines="1"
+                android:text=""
+                android:visibility="gone" />
+        </LinearLayout>
+    </GridLayout>
+</LinearLayout>
