@@ -4,11 +4,13 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
+import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.os.Bundle
 import android.view.View
 import android.widget.RemoteViews
 import org.json.JSONObject
+import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
@@ -48,9 +50,31 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             val views = RemoteViews(context.packageName, R.layout.widget_layout)
             val data = try { JSONObject(ScheduleStorage.loadRaw(context)) } catch (e: Exception) { JSONObject() }
 
-            // ---- Цвет фона ----
-            val bgColor = ScheduleStorage.getBgColor(context)
-            views.setInt(R.id.widget_root, "setBackgroundColor", if (bgColor != 0) bgColor else Color.parseColor("#CCCCCC"))
+            // ---- Фон: картинка сверху или цвет ----
+            val bgImagePath = ScheduleStorage.getBgImage(context)
+            if (!bgImagePath.isNullOrEmpty()) {
+                val f = File(bgImagePath)
+                if (f.exists()) {
+                    val bmp = BitmapFactory.decodeFile(f.absolutePath)
+                    if (bmp != null) {
+                        views.setViewVisibility(R.id.wBgImage, View.VISIBLE)
+                        views.setImageViewBitmap(R.id.wBgImage, bmp)
+                    } else {
+                        views.setViewVisibility(R.id.wBgImage, View.GONE)
+                    }
+                } else {
+                    views.setViewVisibility(R.id.wBgImage, View.GONE)
+                }
+                views.setInt(R.id.widget_root, "setBackgroundColor", Color.parseColor("#CCCCCC"))
+            } else {
+                views.setViewVisibility(R.id.wBgImage, View.GONE)
+                val bgColor = ScheduleStorage.getBgColor(context)
+                views.setInt(
+                    R.id.widget_root,
+                    "setBackgroundColor",
+                    if (bgColor != 0) bgColor else Color.parseColor("#CCCCCC")
+                )
+            }
 
             val now = Calendar.getInstance()
             val dow = now.get(Calendar.DAY_OF_WEEK)
