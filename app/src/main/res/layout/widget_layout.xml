@@ -3,7 +3,7 @@
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/widget_frame"
+    android:background="#CCCCCC"
     android:padding="4dp"
     android:columnCount="3"
     android:rowCount="1">
@@ -50,7 +50,7 @@
             android:gravity="center"
             android:maxLines="3"
             android:ellipsize="end"
-            android:text="Текущий урок" />
+            android:text="11:31" />
 
         <TextView
             android:id="@+id/wStatusSub"
@@ -79,18 +79,19 @@
         <TextView
             android:id="@+id/wHoliday"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="0dp"
+            android:layout_weight="1"
             android:layout_marginTop="4dp"
             android:textColor="#000000"
-            android:textSize="9sp"
+            android:textSize="10sp"
             android:textStyle="bold"
             android:gravity="center"
-            android:maxLines="1"
+            android:maxLines="2"
             android:ellipsize="end"
             android:text="" />
     </LinearLayout>
 
-    <!-- ЧЁРНАЯ ЛИНИЯ (TextView вместо View — Honor не падает) -->
+    <!-- ЧЁРНАЯ ЛИНИЯ -->
     <TextView
         android:layout_width="2dp"
         android:layout_height="match_parent"
