@@ -591,7 +591,6 @@
     title.textContent = '🎨 Фон виджета';
     c.appendChild(title);
 
-    // Кнопка «картинка сверху»
     var btnImg = document.createElement('button');
     btnImg.className = 'bg-btn';
     btnImg.textContent = '🖼 Выбрать картинку (верхняя полоса)';
@@ -601,7 +600,6 @@
     });
     c.appendChild(btnImg);
 
-    // Кнопка «убрать картинку»
     var btnClear = document.createElement('button');
     btnClear.textContent = '✖ Убрать картинку (вернуть цвет)';
     btnClear.style.cssText = 'width:100%;padding:10px;border:none;border-radius:10px;background:#444;color:#ccc;font-size:13px;cursor:pointer;margin-bottom:14px;';
@@ -613,7 +611,6 @@
     });
     c.appendChild(btnClear);
 
-    // Цветовой круг
     var ct = document.createElement('div');
     ct.className = 'section-title';
     ct.textContent = '🎨 Цвет фона';
