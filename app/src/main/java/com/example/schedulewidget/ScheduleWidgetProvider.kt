@@ -64,22 +64,24 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             views.setTextViewText(R.id.wStars, "")
             views.setTextViewText(R.id.wEmptyRight, "")
 
+            // Каникулы
             val hDate = holidayDate(data)
             if (hDate != null && isOnHoliday(now, hDate)) {
                 views.setTextViewText(R.id.wStatusTitle, "Каникулы! 🎉😎")
                 views.setTextColor(R.id.wStatusTitle, Color.parseColor("#D32F2F"))
                 views.setTextViewText(R.id.wStatusSub, "Уроки? Какие ещё уроки?\nСейчас же... каникулы! ⚡")
-                views.setTextViewText(R.id.wStatusDetail, "Текущее время: $timeNow")
+                views.setTextViewText(R.id.wStatusDetail, timeNow)
                 hideAllRows(views)
                 mgr.updateAppWidget(widgetId, views)
                 return
             }
             views.setTextColor(R.id.wStatusTitle, Color.BLACK)
 
+            // Выходной
             if (dow == Calendar.SUNDAY) {
                 views.setTextViewText(R.id.wStatusTitle, "😎 Выходной день 😎")
                 views.setTextViewText(R.id.wStatusSub, "Делай Д/З и делай что душе угодно!")
-                views.setTextViewText(R.id.wStatusDetail, "Текущее время: $timeNow")
+                views.setTextViewText(R.id.wStatusDetail, timeNow)
                 val nextLessons = dayLessonNames(data, "Понедельник")
                 showRows(views, nextLessons)
                 views.setViewVisibility(R.id.wRightNote, View.VISIBLE)
@@ -91,8 +93,9 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             val dayName = DAYS[dow - 2]
             val schedule = buildSchedule(data, dayName)
 
+            // Уроки не заданы
             if (schedule.isEmpty()) {
-                views.setTextViewText(R.id.wStatusTitle, "Текущее время: $timeNow")
+                views.setTextViewText(R.id.wStatusTitle, timeNow)
                 views.setTextViewText(R.id.wStatusSub, "")
                 views.setTextViewText(R.id.wStatusDetail, "")
                 hideAllRows(views)
@@ -121,7 +124,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                     val next = if (nextIdx >= 0) schedule[nextIdx] else null
                     views.setTextViewText(R.id.wStatusTitle, "Текущий урок:\n${l.name}")
                     views.setTextViewText(R.id.wStatusSub, "Следующий урок: ${next?.name ?: "—"}\nВремя до окончания урока: ${fmtDur(l.end - nowMin)}")
-                    views.setTextViewText(R.id.wStatusDetail, "Текущее время: $timeNow\nСколько длится следующая перемена: ${fmtDur(l.br)}")
+                    views.setTextViewText(R.id.wStatusDetail, "$timeNow\nСколько длится следующая перемена: ${fmtDur(l.br)}")
                 }
                 curType == "break" -> {
                     val b = schedule[curIdx]
@@ -129,19 +132,19 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                     val bLeft = (b.end + b.br) - nowMin
                     views.setTextViewText(R.id.wStatusTitle, "🎉 Перемена! 🎉")
                     views.setTextViewText(R.id.wStatusSub, "Отдыхай и набирайся сил!\nСледующий урок: ${next?.name ?: "—"}")
-                    views.setTextViewText(R.id.wStatusDetail, "Текущее время: $timeNow\nСколько осталось времени до окончания перемены: ${fmtDur(bLeft)}")
+                    views.setTextViewText(R.id.wStatusDetail, "$timeNow\nСколько осталось времени до окончания перемены: ${fmtDur(bLeft)}")
                 }
                 nowMin < schedule[0].start -> {
                     val first = schedule[0]
                     views.setTextViewText(R.id.wStatusTitle, "Скоро начало:\n${first.name}")
                     views.setTextViewText(R.id.wStatusSub, "До начала: ${fmtDur(first.start - nowMin)}\nНачало в ${fmtHHMM(first.start)}")
-                    views.setTextViewText(R.id.wStatusDetail, "Текущее время: $timeNow")
+                    views.setTextViewText(R.id.wStatusDetail, timeNow)
                 }
                 else -> {
                     val last = schedule.last()
                     views.setTextViewText(R.id.wStatusTitle, "🎉 Уроки закончились! 🎉")
                     views.setTextViewText(R.id.wStatusSub, "Делу время, а потехе час!")
-                    views.setTextViewText(R.id.wStatusDetail, "Текущее время: $timeNow\nПоследний: ${last.name} до ${fmtHHMM(last.end)}")
+                    views.setTextViewText(R.id.wStatusDetail, "$timeNow\nПоследний: ${last.name} до ${fmtHHMM(last.end)}")
                     views.setViewVisibility(R.id.wStars, View.VISIBLE)
                     views.setTextViewText(R.id.wStars, "⭐ ⭐ ⭐")
                 }
