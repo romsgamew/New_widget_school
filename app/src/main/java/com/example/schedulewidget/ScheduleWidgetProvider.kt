@@ -48,8 +48,6 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             val views = RemoteViews(context.packageName, R.layout.widget_layout)
             val data = try { JSONObject(ScheduleStorage.loadRaw(context)) } catch (e: Exception) { JSONObject() }
 
-            applyBackground(context, views)
-
             val now = Calendar.getInstance()
             val dow = now.get(Calendar.DAY_OF_WEEK)
             val nowMin = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
@@ -182,64 +180,6 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             }
 
             mgr.updateAppWidget(widgetId, views)
-        }
-
-        // ---- ФОН (только setBackgroundColor / setBackgroundResource) ----
-        private fun applyBackground(context: Context, views: RemoteViews) {
-            val type = ScheduleStorage.getBgType(context)
-            val v1 = ScheduleStorage.getBgValue1(context)
-            val v2 = ScheduleStorage.getBgValue2(context)
-
-            when (type) {
-                "solid" -> {
-                    val color = parseColorSafe(v1, Color.parseColor("#CCCCCC"))
-                    views.setInt(R.id.widget_root, "setBackgroundColor", color)
-                }
-                "gradient" -> {
-                    val c1 = parseColorSafe(v1, Color.parseColor("#667eea"))
-                    val c2 = parseColorSafe(v2, Color.parseColor("#764ba2"))
-                    views.setInt(R.id.widget_root, "setBackgroundColor", mixColors(c1, c2))
-                }
-                "image" -> {
-                    val resId = when (v1) {
-                        "bg_water" -> safeDrawable(context, "bg_water", R.drawable.bg_preset_0)
-                        "bg_mountain" -> safeDrawable(context, "bg_mountain", R.drawable.bg_preset_0)
-                        "bg_sky" -> safeDrawable(context, "bg_sky", R.drawable.bg_preset_0)
-                        "bg_star" -> safeDrawable(context, "bg_star", R.drawable.bg_preset_0)
-                        else -> R.drawable.bg_preset_0
-                    }
-                    views.setInt(R.id.widget_root, "setBackgroundResource", resId)
-                }
-                else -> {
-                    val idx = v1.toIntOrNull() ?: 0
-                    val resId = when (idx) {
-                        1 -> R.drawable.bg_preset_1
-                        2 -> R.drawable.bg_preset_2
-                        3 -> R.drawable.bg_preset_3
-                        4 -> R.drawable.bg_preset_4
-                        5 -> R.drawable.bg_preset_5
-                        else -> R.drawable.bg_preset_0
-                    }
-                    views.setInt(R.id.widget_root, "setBackgroundResource", resId)
-                }
-            }
-        }
-
-        // безопасно ищет drawable по имени, если файла ещё нет — возвращает fallback
-        private fun safeDrawable(context: Context, name: String, fallback: Int): Int {
-            val id = context.resources.getIdentifier(name, "drawable", context.packageName)
-            return if (id != 0) id else fallback
-        }
-
-        private fun mixColors(c1: Int, c2: Int): Int {
-            val r = (Color.red(c1) + Color.red(c2)) / 2
-            val g = (Color.green(c1) + Color.green(c2)) / 2
-            val b = (Color.blue(c1) + Color.blue(c2)) / 2
-            return Color.rgb(r, g, b)
-        }
-
-        private fun parseColorSafe(s: String, def: Int): Int {
-            return try { Color.parseColor(s) } catch (e: Exception) { def }
         }
 
         private fun hideAllRows(views: RemoteViews) {
