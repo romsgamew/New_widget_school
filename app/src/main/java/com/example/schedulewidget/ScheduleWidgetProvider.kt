@@ -4,13 +4,11 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
-import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.os.Bundle
 import android.view.View
 import android.widget.RemoteViews
 import org.json.JSONObject
-import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
@@ -50,30 +48,21 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             val views = RemoteViews(context.packageName, R.layout.widget_layout)
             val data = try { JSONObject(ScheduleStorage.loadRaw(context)) } catch (e: Exception) { JSONObject() }
 
-            // ---- Фон: картинка сверху или цвет ----
-            val bgImagePath = ScheduleStorage.getBgImage(context)
-            if (!bgImagePath.isNullOrEmpty()) {
-                val f = File(bgImagePath)
-                if (f.exists()) {
-                    val bmp = BitmapFactory.decodeFile(f.absolutePath)
-                    if (bmp != null) {
-                        views.setViewVisibility(R.id.wBgImage, View.VISIBLE)
-                        views.setImageViewBitmap(R.id.wBgImage, bmp)
-                    } else {
-                        views.setViewVisibility(R.id.wBgImage, View.GONE)
-                    }
+            // ---- Фон на весь виджет: картинка из drawable или цвет ----
+            val bgImageName = ScheduleStorage.getBgImage(context)
+            if (!bgImageName.isNullOrEmpty()) {
+                val resId = context.resources.getIdentifier(bgImageName, "drawable", context.packageName)
+                if (resId != 0) {
+                    views.setInt(R.id.widget_root, "setBackgroundResource", resId)
                 } else {
-                    views.setViewVisibility(R.id.wBgImage, View.GONE)
+                    val bgColor = ScheduleStorage.getBgColor(context)
+                    views.setInt(R.id.widget_root, "setBackgroundColor",
+                        if (bgColor != 0) bgColor else Color.parseColor("#CCCCCC"))
                 }
-                views.setInt(R.id.widget_root, "setBackgroundColor", Color.parseColor("#CCCCCC"))
             } else {
-                views.setViewVisibility(R.id.wBgImage, View.GONE)
                 val bgColor = ScheduleStorage.getBgColor(context)
-                views.setInt(
-                    R.id.widget_root,
-                    "setBackgroundColor",
-                    if (bgColor != 0) bgColor else Color.parseColor("#CCCCCC")
-                )
+                views.setInt(R.id.widget_root, "setBackgroundColor",
+                    if (bgColor != 0) bgColor else Color.parseColor("#CCCCCC"))
             }
 
             val now = Calendar.getInstance()
