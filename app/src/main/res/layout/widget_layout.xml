@@ -3,9 +3,9 @@
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/bg_preset_0"
-    android:padding="3dp"
-    android:columnCount="2"
+    android:background="#CCCCCC"
+    android:padding="4dp"
+    android:columnCount="3"
     android:rowCount="1">
 
     <!-- ЛЕВАЯ КОЛОНКА -->
@@ -90,7 +90,7 @@
             android:text="" />
     </LinearLayout>
 
-    <!-- Чёрная разделительная линия -->
+    <!-- ЧЁРНАЯ ЛИНИЯ -->
     <View
         android:layout_width="2dp"
         android:layout_height="match_parent"
@@ -108,14 +108,78 @@
         android:orientation="vertical"
         android:padding="6dp">
 
-        <TextView android:id="@+id/wLes1" style="@style/WidgetLessonRow" />
-        <TextView android:id="@+id/wLes2" style="@style/WidgetLessonRow" />
-        <TextView android:id="@+id/wLes3" style="@style/WidgetLessonRow" />
-        <TextView android:id="@+id/wLes4" style="@style/WidgetLessonRow" />
-        <TextView android:id="@+id/wLes5" style="@style/WidgetLessonRow" />
-        <TextView android:id="@+id/wLes6" style="@style/WidgetLessonRow" />
-        <TextView android:id="@+id/wLes7" style="@style/WidgetLessonRow" />
-        <TextView android:id="@+id/wLes8" style="@style/WidgetLessonRow" />
+        <TextView
+            android:id="@+id/wLes1"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="#000000"
+            android:textSize="10sp"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:text="" />
+        <TextView
+            android:id="@+id/wLes2"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="#000000"
+            android:textSize="10sp"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:text="" />
+        <TextView
+            android:id="@+id/wLes3"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="#000000"
+            android:textSize="10sp"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:text="" />
+        <TextView
+            android:id="@+id/wLes4"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="#000000"
+            android:textSize="10sp"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:text="" />
+        <TextView
+            android:id="@+id/wLes5"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="#000000"
+            android:textSize="10sp"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:text="" />
+        <TextView
+            android:id="@+id/wLes6"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="#000000"
+            android:textSize="10sp"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:text="" />
+        <TextView
+            android:id="@+id/wLes7"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="#000000"
+            android:textSize="10sp"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:text="" />
+        <TextView
+            android:id="@+id/wLes8"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="#000000"
+            android:textSize="10sp"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:text="" />
 
         <TextView
             android:id="@+id/wEmptyRight"
