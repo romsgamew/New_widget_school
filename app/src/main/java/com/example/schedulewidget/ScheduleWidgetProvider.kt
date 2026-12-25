@@ -48,6 +48,10 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             val views = RemoteViews(context.packageName, R.layout.widget_layout)
             val data = try { JSONObject(ScheduleStorage.loadRaw(context)) } catch (e: Exception) { JSONObject() }
 
+            // ---- Цвет фона ----
+            val bgColor = ScheduleStorage.getBgColor(context)
+            views.setInt(R.id.widget_root, "setBackgroundColor", if (bgColor != 0) bgColor else Color.parseColor("#CCCCCC"))
+
             val now = Calendar.getInstance()
             val dow = now.get(Calendar.DAY_OF_WEEK)
             val nowMin = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
@@ -64,7 +68,6 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             views.setTextViewText(R.id.wStars, "")
             views.setTextViewText(R.id.wEmptyRight, "")
 
-            // Каникулы
             val hDate = holidayDate(data)
             if (hDate != null && isOnHoliday(now, hDate)) {
                 views.setTextViewText(R.id.wStatusTitle, "Каникулы! 🎉😎")
@@ -77,7 +80,6 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             }
             views.setTextColor(R.id.wStatusTitle, Color.BLACK)
 
-            // Выходной
             if (dow == Calendar.SUNDAY) {
                 views.setTextViewText(R.id.wStatusTitle, "😎 Выходной день 😎")
                 views.setTextViewText(R.id.wStatusSub, "Делай Д/З и делай что душе угодно!")
@@ -93,7 +95,6 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             val dayName = DAYS[dow - 2]
             val schedule = buildSchedule(data, dayName)
 
-            // Уроки не заданы
             if (schedule.isEmpty()) {
                 views.setTextViewText(R.id.wStatusTitle, timeNow)
                 views.setTextViewText(R.id.wStatusSub, "")
@@ -250,9 +251,9 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
 
         private fun holidayText(data: JSONObject, now: Calendar): String {
             val dateStr = data.optString("holidayDate", "").trim()
-            if (dateStr.isEmpty()) return "Время до каникул: укажите дату"
+            if (dateStr.isEmpty()) return "Время до каникул:\nукажите дату"
             val parts = dateStr.split("-")
-            if (parts.size != 3) return "Время до каникул: $dateStr"
+            if (parts.size != 3) return "Время до каникул:\n$dateStr"
             return try {
                 val y = parts[0].toInt(); val m = parts[1].toInt(); val d = parts[2].toInt()
                 val target = Calendar.getInstance()
@@ -260,12 +261,12 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 val diffMs = target.timeInMillis - now.timeInMillis
                 val days = Math.ceil(diffMs / 86400000.0).toInt()
                 when {
-                    days < 0 -> "Каникулы: $dateStr"
-                    days == 0 -> "Каникулы сегодня! 🎉"
-                    else -> "Время до каникул: $days дн."
+                    days < 0 -> "Каникулы:\n$dateStr"
+                    days == 0 -> "Каникулы\nсегодня! 🎉"
+                    else -> "Время до каникул:\n$days дн."
                 }
             } catch (e: Exception) {
-                "Время до каникул: $dateStr"
+                "Время до каникул:\n$dateStr"
             }
         }
 
