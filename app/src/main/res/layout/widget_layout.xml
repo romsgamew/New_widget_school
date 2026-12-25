@@ -86,7 +86,7 @@
             android:textSize="10sp"
             android:textStyle="bold"
             android:gravity="center"
-            android:maxLines="2"
+            android:maxLines="3"
             android:ellipsize="end"
             android:text="" />
     </LinearLayout>
