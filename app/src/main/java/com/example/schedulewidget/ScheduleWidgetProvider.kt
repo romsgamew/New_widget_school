@@ -75,7 +75,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             val dimColor = if (lightBg) Color.parseColor("#66000000") else Color.parseColor("#88FFFFFF")
 
             val now = Calendar.getInstance()
-            val dow = now.get(Calendar.DAY_OF_WEEK)
+            val dow = now.get(Calendar.DAY_OF_WEEK) // 1=Вс, 2=Пн, ..., 7=Сб
             val nowMin = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
             val timeNow = SimpleDateFormat("HH:mm", Locale.getDefault()).format(now.time)
 
@@ -100,6 +100,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             views.setTextViewText(R.id.wStars, "")
             views.setTextViewText(R.id.wEmptyRight, "")
 
+            // ---- Каникулы ----
             val hDate = holidayDate(data)
             if (hDate != null && isOnHoliday(now, hDate)) {
                 views.setTextViewText(R.id.wStatusTitle, "Каникулы! 🎉😎")
@@ -111,22 +112,39 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 return
             }
 
-            if (dow == Calendar.SUNDAY) {
+            // ---- Выходной: воскресенье или суббота без уроков ----
+            val isSunday = dow == Calendar.SUNDAY
+            val isSaturday = dow == Calendar.SATURDAY
+            val saturdayLessons = if (isSaturday) dayLessonNames(data, "Суббота") else emptyList()
+            val isDayOff = isSunday || (isSaturday && saturdayLessons.isEmpty())
+
+            if (isDayOff) {
                 views.setTextViewText(R.id.wStatusTitle, "😎 Выходной день 😎")
                 views.setTextViewText(R.id.wStatusSub, "Делай Д/З и делай что душе угодно!")
                 views.setTextViewText(R.id.wStatusDetail, timeNow)
-                val nextLessons = dayLessonNames(data, "Понедельник")
-                showRows(views, nextLessons, textColor)
-                views.setViewVisibility(R.id.wRightNote, View.VISIBLE)
-                views.setTextViewText(R.id.wRightNote, "Уроки на след.\nрабочий день\n(понедельник и т.д.)")
+
+                val nextDayName = nextWorkDayName(dow)
+                val nextLessons = dayLessonNames(data, nextDayName)
+                if (nextLessons.isNotEmpty()) {
+                    // Показываем реальные уроки следующего рабочего дня
+                    showRows(views, nextLessons, textColor)
+                } else {
+                    // Если уроков на след. день тоже нет — подсказка
+                    hideAllRows(views)
+                    views.setViewVisibility(R.id.wRightNote, View.VISIBLE)
+                    views.setTextViewText(R.id.wRightNote, "Уроки на след.\nрабочий день\nне заданы")
+                }
                 mgr.updateAppWidget(widgetId, views)
                 return
             }
 
+            // ---- Обычный учебный день ----
             val dayName = DAYS[dow - 2]
             val schedule = buildSchedule(data, dayName)
 
             if (schedule.isEmpty()) {
+                // Воскресенье уже обработано, суббота без уроков — тоже.
+                // Сюда попадаем, если будний день (Пн–Пт) без уроков.
                 views.setTextViewText(R.id.wStatusTitle, timeNow)
                 views.setTextViewText(R.id.wStatusSub, "")
                 views.setTextViewText(R.id.wStatusDetail, "")
@@ -215,6 +233,15 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             }
 
             mgr.updateAppWidget(widgetId, views)
+        }
+
+        private fun nextWorkDayName(dow: Int): String {
+            return when (dow) {
+                Calendar.SUNDAY -> "Понедельник"
+                Calendar.SATURDAY -> "Понедельник"
+                Calendar.FRIDAY -> "Понедельник"
+                else -> "Понедельник"
+            }
         }
 
         private fun isLight(color: Int): Boolean {
