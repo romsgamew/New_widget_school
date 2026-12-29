@@ -10,6 +10,7 @@ import android.graphics.Color
 import android.os.Bundle
 import android.view.View
 import android.widget.RemoteViews
+import org.json.JSONArray
 import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -100,13 +101,13 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             views.setTextViewText(R.id.wStars, "")
             views.setTextViewText(R.id.wEmptyRight, "")
 
-            // ---- Каникулы (начало..конец) ----
-            val startStr = holidayStart(context, data)
-            val endStr = holidayEnd(context, data)
-            if (startStr != null && isOnHoliday(now, startStr, endStr)) {
+            // ---- Каникулы ----
+            val currentHoliday = findCurrentOrNextHoliday(context, data, now)
+            if (currentHoliday != null && isNowInHoliday(now, currentHoliday)) {
                 views.setTextViewText(R.id.wStatusTitle, "Каникулы! 🎉😎")
                 views.setTextColor(R.id.wStatusTitle, Color.parseColor("#D32F2F"))
-                val endLine = if (endStr != null) "\nдо ${fmtDateRu(endStr)}" else ""
+                val endStr = currentHoliday.optString("end", "").trim()
+                val endLine = if (endStr.isNotEmpty()) "\nдо ${fmtDateRu(endStr)}" else ""
                 views.setTextViewText(R.id.wStatusSub, "Уроки? Какие ещё уроки?\nСейчас же... каникулы! ⚡$endLine")
                 views.setTextViewText(R.id.wStatusDetail, timeNow)
                 hideAllRows(views)
@@ -232,21 +233,69 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             mgr.updateAppWidget(widgetId, views)
         }
 
-        private fun holidayStart(context: Context, data: JSONObject): String? {
-            val d = data.optString("holidayDate", "").trim()
-            if (d.isNotEmpty()) return d
-            return ScheduleStorage.getHoliday(context)
+        // ---- Каникулы: разбор списка ----
+        private fun getHolidaysArray(context: Context, data: JSONObject): JSONArray {
+            val fromData = data.optJSONArray("holidays")
+            if (fromData != null && fromData.length() > 0) return fromData
+
+            val fromStorage = ScheduleStorage.getHolidaysJson(context)
+            if (!fromStorage.isNullOrEmpty()) {
+                try {
+                    val arr = JSONArray(fromStorage)
+                    if (arr.length() > 0) return arr
+                } catch (_: Exception) {}
+            }
+
+            // fallback: одиночные даты holidayDate/holidayEndDate
+            val start = data.optString("holidayDate", "").trim()
+            val end = data.optString("holidayEndDate", "").trim()
+            if (start.isNotEmpty()) {
+                val arr = JSONArray()
+                val obj = JSONObject()
+                obj.put("start", start)
+                if (end.isNotEmpty()) obj.put("end", end)
+                arr.put(obj)
+                return arr
+            }
+            return JSONArray()
         }
 
-        private fun holidayEnd(context: Context, data: JSONObject): String? {
-            val d = data.optString("holidayEndDate", "").trim()
-            if (d.isNotEmpty()) return d
-            return ScheduleStorage.getHolidayEnd(context)
+        private fun findCurrentOrNextHoliday(context: Context, data: JSONObject, now: Calendar): JSONObject? {
+            val arr = getHolidaysArray(context, data)
+            if (arr.length() == 0) return null
+
+            val nowMs = now.timeInMillis
+            var best: JSONObject? = null
+            var bestStart = Long.MAX_VALUE
+
+            for (i in 0 until arr.length()) {
+                val obj = arr.optJSONObject(i) ?: continue
+                val startStr = obj.optString("start", "").trim()
+                val endStr = obj.optString("end", "").trim()
+                val start = parseDate(startStr) ?: continue
+                val end = if (endStr.isNotEmpty()) parseDate(endStr) else null
+
+                // текущие каникулы
+                if (end != null && nowMs >= start.timeInMillis && nowMs < end.timeInMillis) {
+                    return obj
+                }
+                if (end == null && nowMs >= start.timeInMillis) {
+                    return obj
+                }
+                // следующие (start > now)
+                if (start.timeInMillis > nowMs && start.timeInMillis < bestStart) {
+                    best = obj
+                    bestStart = start.timeInMillis
+                }
+            }
+            return best
         }
 
-        private fun isOnHoliday(now: Calendar, startStr: String, endStr: String?): Boolean {
+        private fun isNowInHoliday(now: Calendar, obj: JSONObject): Boolean {
+            val startStr = obj.optString("start", "").trim()
+            val endStr = obj.optString("end", "").trim()
             val start = parseDate(startStr) ?: return false
-            val end = if (endStr != null) parseDate(endStr) else null
+            val end = if (endStr.isNotEmpty()) parseDate(endStr) else null
             return if (end == null) now.timeInMillis >= start.timeInMillis
             else now.timeInMillis >= start.timeInMillis && now.timeInMillis < end.timeInMillis
         }
@@ -269,31 +318,58 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
         }
 
         private fun holidayText(context: Context, data: JSONObject, now: Calendar): String {
-            val startStr = holidayStart(context, data)
-            val endStr = holidayEnd(context, data)
-
-            if (startStr == null) {
+            val arr = getHolidaysArray(context, data)
+            if (arr.length() == 0) {
                 if (!ScheduleStorage.wasHolidayTried(context)) HolidayFetcher.fetchOnce(context)
                 return "Время до каникул:\nукажите дату"
             }
 
-            val start = parseDate(startStr) ?: return "Время до каникул:\n$startStr"
-            val end = if (endStr != null) parseDate(endStr) else null
+            val nowMs = now.timeInMillis
 
-            if (now.timeInMillis >= start.timeInMillis) {
-                if (end != null && now.timeInMillis < end.timeInMillis) {
-                    val daysLeft = Math.ceil((end.timeInMillis - now.timeInMillis) / 86400000.0).toInt()
-                    return "Каникулы до\n${fmtDateRu(endStr)}\n(осталось $daysLeft дн.)"
-                } else if (end != null) {
-                    // Каникулы закончились — показываем обычное сообщение или дату
-                    return "Время до каникул:\nукажите дату"
-                } else {
-                    return "Каникулы! 🎉"
+            // ищем текущие или ближайшие
+            var current: JSONObject? = null
+            var next: JSONObject? = null
+            var nextStart = Long.MAX_VALUE
+
+            for (i in 0 until arr.length()) {
+                val obj = arr.optJSONObject(i) ?: continue
+                val start = parseDate(obj.optString("start", "")) ?: continue
+                val endStr = obj.optString("end", "")
+                val end = if (endStr.isNotEmpty()) parseDate(endStr) else null
+
+                if (end != null && nowMs >= start.timeInMillis && nowMs < end.timeInMillis) {
+                    current = obj
+                    break
+                }
+                if (end == null && nowMs >= start.timeInMillis) {
+                    current = obj
+                    break
+                }
+                if (start.timeInMillis > nowMs && start.timeInMillis < nextStart) {
+                    next = obj
+                    nextStart = start.timeInMillis
                 }
             }
 
-            val days = Math.ceil((start.timeInMillis - now.timeInMillis) / 86400000.0).toInt()
-            return if (days == 0) "Каникулы\nсегодня! 🎉" else "Время до каникул:\n$days дн."
+            if (current != null) {
+                val start = parseDate(current.optString("start", ""))
+                val endStr = current.optString("end", "")
+                val end = if (endStr.isNotEmpty()) parseDate(endStr) else null
+                if (end != null && start != null) {
+                    val daysLeft = Math.ceil((end.timeInMillis - nowMs) / 86400000.0).toInt()
+                    return "Каникулы до\n${fmtDateRu(endStr)}\n(осталось $daysLeft дн.)"
+                }
+                return "Каникулы! 🎉"
+            }
+
+            if (next != null) {
+                val startStr = next.optString("start", "")
+                val start = parseDate(startStr) ?: return "Время до каникул:\n$startStr"
+                val days = Math.ceil((start.timeInMillis - nowMs) / 86400000.0).toInt()
+                return if (days == 0) "Каникулы\nсегодня! 🎉" else "Время до каникул:\n$days дн."
+            }
+
+            return "Время до каникул:\nукажите дату"
         }
 
         private fun isLight(color: Int): Boolean {
