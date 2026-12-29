@@ -179,25 +179,25 @@
   var MAX_LESSONS = 8;
 
   var SUBJECTS = {
-  junior: [
-    'Русский язык','Литературное чтение','Математика','Окружающий мир',
-    'Технология','Изобразительное искусство','Музыка','Физическая культура',
-    'Английский язык','ОРКСЭ','Родной язык'
-  ],
-  middle: [
-    'Русский язык','Литература','Алгебра','Геометрия','Вероятность и статистика',
-    'История','Обществознание','География','Биология','Физика','Химия',
-    'Английский язык','Информатика','Физическая культура','Технология',
-    'Изобразительное искусство','Музыка','ОБЗР'
-  ],
-  senior: [
-    'Русский язык','Литература','Алгебра и начала анализа','Геометрия',
-    'Вероятность и статистика','История','Обществознание','География',
-    'Биология','Физика','Химия','Английский язык','Информатика',
-    'Физическая культура','ОБЗР','Экономика','Право','Астрономия',
-    'Технология'
-  ]
-};
+    junior: [
+      'Русский язык','Литературное чтение','Математика','Окружающий мир',
+      'Технология','Изобразительное искусство','Музыка','Физическая культура',
+      'Английский язык','ОРКСЭ','Родной язык'
+    ],
+    middle: [
+      'Русский язык','Литература','Алгебра','Геометрия','Вероятность и статистика',
+      'История','Обществознание','География','Биология','Физика','Химия',
+      'Английский язык','Информатика','Физическая культура','Технология',
+      'Изобразительное искусство','Музыка','ОБЗР'
+    ],
+    senior: [
+      'Русский язык','Литература','Алгебра и начала анализа','Геометрия',
+      'Вероятность и статистика','История','Обществознание','География',
+      'Биология','Физика','Химия','Английский язык','Информатика',
+      'Физическая культура','ОБЗР','Экономика','Право','Астрономия',
+      'Технология'
+    ]
+  };
 
   function subjectsForUnit(unit) {
     if (unit === 'junior') return SUBJECTS.junior;
@@ -222,6 +222,7 @@
   if (!data.customLessonMin) data.customLessonMin = {};
   if (!data.customBreakMin) data.customBreakMin = {};
   if (data.holidayDate === undefined) data.holidayDate = '';
+  if (data.holidayEndDate === undefined) data.holidayEndDate = '';
   if (data.unit === undefined) data.unit = 'middle';
 
   function save() {
@@ -390,7 +391,6 @@
     container.innerHTML = '';
     var today = todayIndex();
 
-    // ---- Выбор звена ----
     var unitCard = document.createElement('div');
     unitCard.className = 'time-card';
     unitCard.innerHTML = '<div class="time-card-title">🎓 Звено (для подсказок предметов)</div>';
@@ -620,13 +620,15 @@
     cardI.appendChild(toggleBtn); cardI.appendChild(indivWrap);
     c.appendChild(cardI);
 
+    // ---- Каникулы: начало и конец ----
     var cardH = document.createElement('div');
     cardH.className = 'time-card';
-    cardH.innerHTML = '<div class="time-card-title">🎉 Дата каникул</div>';
-    var hRow = document.createElement('div');
-    hRow.className = 'start-row';
-    var hLbl = document.createElement('label');
-    hLbl.textContent = 'Начало каникул:';
+    cardH.innerHTML = '<div class="time-card-title">🎉 Каникулы</div>';
+
+    var hRow1 = document.createElement('div');
+    hRow1.className = 'start-row';
+    var hLbl1 = document.createElement('label');
+    hLbl1.textContent = 'Начало:';
     var hInp = document.createElement('input');
     hInp.type = 'date';
     hInp.className = 'time-input';
@@ -635,8 +637,25 @@
       data.holidayDate = hInp.value;
       save(); updateNowWidget();
     });
-    hRow.appendChild(hLbl); hRow.appendChild(hInp);
-    cardH.appendChild(hRow);
+    hRow1.appendChild(hLbl1); hRow1.appendChild(hInp);
+    cardH.appendChild(hRow1);
+
+    var hRow2 = document.createElement('div');
+    hRow2.className = 'start-row';
+    hRow2.style.marginTop = '8px';
+    var hLbl2 = document.createElement('label');
+    hLbl2.textContent = 'Конец:';
+    var hEndInp = document.createElement('input');
+    hEndInp.type = 'date';
+    hEndInp.className = 'time-input';
+    hEndInp.value = data.holidayEndDate || '';
+    hEndInp.addEventListener('change', function () {
+      data.holidayEndDate = hEndInp.value;
+      save(); updateNowWidget();
+    });
+    hRow2.appendChild(hLbl2); hRow2.appendChild(hEndInp);
+    cardH.appendChild(hRow2);
+
     c.appendChild(cardH);
 
     var prevCard = document.createElement('div');
@@ -843,7 +862,8 @@
         data = {
           lessons: {}, lessonTimes: {},
           defaultLessonMin: 45, defaultBreakMin: 10, firstStart: '08:00',
-          customLessonMin: {}, customBreakMin: {}, holidayDate: '', unit: 'middle'
+          customLessonMin: {}, customBreakMin: {},
+          holidayDate: '', holidayEndDate: '', unit: 'middle'
         };
         save();
         location.reload();
