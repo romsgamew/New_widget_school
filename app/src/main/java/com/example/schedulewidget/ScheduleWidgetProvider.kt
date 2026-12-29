@@ -51,7 +51,6 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             val views = RemoteViews(context.packageName, R.layout.widget_layout)
             val data = try { JSONObject(ScheduleStorage.loadRaw(context)) } catch (e: Exception) { JSONObject() }
 
-            // ---- Фон ----
             var lightBg = true
             val bgImageName = ScheduleStorage.getBgImage(context)
             if (!bgImageName.isNullOrEmpty()) {
@@ -101,7 +100,6 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             views.setTextViewText(R.id.wStars, "")
             views.setTextViewText(R.id.wEmptyRight, "")
 
-            // ---- Каникулы ----
             val currentHoliday = findCurrentOrNextHoliday(context, data, now)
             if (currentHoliday != null && isNowInHoliday(now, currentHoliday)) {
                 views.setTextViewText(R.id.wStatusTitle, "Каникулы! 🎉😎")
@@ -115,7 +113,6 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 return
             }
 
-            // ---- Выходной ----
             val isSunday = dow == Calendar.SUNDAY
             val isSaturday = dow == Calendar.SATURDAY
             val saturdayLessons = if (isSaturday) dayLessonNames(data, "Суббота") else emptyList()
@@ -125,11 +122,9 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 views.setTextViewText(R.id.wStatusTitle, "😎 Выходной день 😎")
                 views.setTextViewText(R.id.wStatusSub, "Делай Д/З и делай что душе угодно!")
                 views.setTextViewText(R.id.wStatusDetail, timeNow)
-
                 val nextLessons = dayLessonNames(data, "Понедельник")
-                if (nextLessons.isNotEmpty()) {
-                    showRows(views, nextLessons, textColor)
-                } else {
+                if (nextLessons.isNotEmpty()) showRows(views, nextLessons, textColor)
+                else {
                     hideAllRows(views)
                     views.setViewVisibility(R.id.wRightNote, View.VISIBLE)
                     views.setTextViewText(R.id.wRightNote, "Уроки на след.\nрабочий день\nне заданы")
@@ -138,7 +133,6 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 return
             }
 
-            // ---- Учебный день ----
             val dayName = DAYS[dow - 2]
             val schedule = buildSchedule(data, dayName)
 
@@ -225,15 +219,13 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                             views.setTextColor(rowId, textColor)
                         }
                     }
-                } else {
-                    views.setViewVisibility(rowId, View.GONE)
-                }
+                } else views.setViewVisibility(rowId, View.GONE)
             }
 
             mgr.updateAppWidget(widgetId, views)
         }
 
-        // ---- Каникулы: разбор списка ----
+        // ---- Каникулы ----
         private fun getHolidaysArray(context: Context, data: JSONObject): JSONArray {
             val fromData = data.optJSONArray("holidays")
             if (fromData != null && fromData.length() > 0) return fromData
@@ -246,7 +238,6 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 } catch (_: Exception) {}
             }
 
-            // fallback: одиночные даты holidayDate/holidayEndDate
             val start = data.optString("holidayDate", "").trim()
             val end = data.optString("holidayEndDate", "").trim()
             if (start.isNotEmpty()) {
@@ -263,11 +254,9 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
         private fun findCurrentOrNextHoliday(context: Context, data: JSONObject, now: Calendar): JSONObject? {
             val arr = getHolidaysArray(context, data)
             if (arr.length() == 0) return null
-
             val nowMs = now.timeInMillis
             var best: JSONObject? = null
             var bestStart = Long.MAX_VALUE
-
             for (i in 0 until arr.length()) {
                 val obj = arr.optJSONObject(i) ?: continue
                 val startStr = obj.optString("start", "").trim()
@@ -275,17 +264,10 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 val start = parseDate(startStr) ?: continue
                 val end = if (endStr.isNotEmpty()) parseDate(endStr) else null
 
-                // текущие каникулы
-                if (end != null && nowMs >= start.timeInMillis && nowMs < end.timeInMillis) {
-                    return obj
-                }
-                if (end == null && nowMs >= start.timeInMillis) {
-                    return obj
-                }
-                // следующие (start > now)
+                if (end != null && nowMs >= start.timeInMillis && nowMs < end.timeInMillis) return obj
+                if (end == null && nowMs >= start.timeInMillis) return obj
                 if (start.timeInMillis > nowMs && start.timeInMillis < bestStart) {
-                    best = obj
-                    bestStart = start.timeInMillis
+                    best = obj; bestStart = start.timeInMillis
                 }
             }
             return best
@@ -320,13 +302,14 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
         private fun holidayText(context: Context, data: JSONObject, now: Calendar): String {
             val arr = getHolidaysArray(context, data)
             if (arr.length() == 0) {
-                if (!ScheduleStorage.wasHolidayTried(context)) HolidayFetcher.fetchOnce(context)
+                val currentYear = now.get(Calendar.YEAR)
+                if (ScheduleStorage.getHolidayYear(context) != currentYear) {
+                    HolidayFetcher.fetchOnce(context)
+                }
                 return "Время до каникул:\nукажите дату"
             }
 
             val nowMs = now.timeInMillis
-
-            // ищем текущие или ближайшие
             var current: JSONObject? = null
             var next: JSONObject? = null
             var nextStart = Long.MAX_VALUE
@@ -338,24 +321,20 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 val end = if (endStr.isNotEmpty()) parseDate(endStr) else null
 
                 if (end != null && nowMs >= start.timeInMillis && nowMs < end.timeInMillis) {
-                    current = obj
-                    break
+                    current = obj; break
                 }
                 if (end == null && nowMs >= start.timeInMillis) {
-                    current = obj
-                    break
+                    current = obj; break
                 }
                 if (start.timeInMillis > nowMs && start.timeInMillis < nextStart) {
-                    next = obj
-                    nextStart = start.timeInMillis
+                    next = obj; nextStart = start.timeInMillis
                 }
             }
 
             if (current != null) {
-                val start = parseDate(current.optString("start", ""))
                 val endStr = current.optString("end", "")
                 val end = if (endStr.isNotEmpty()) parseDate(endStr) else null
-                if (end != null && start != null) {
+                if (end != null) {
                     val daysLeft = Math.ceil((end.timeInMillis - nowMs) / 86400000.0).toInt()
                     return "Каникулы до\n${fmtDateRu(endStr)}\n(осталось $daysLeft дн.)"
                 }
@@ -395,21 +374,17 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
         }
 
         private fun averageLuminance(bmp: Bitmap): Double {
-            val w = bmp.width
-            val h = bmp.height
+            val w = bmp.width; val h = bmp.height
             if (w <= 0 || h <= 0) return 0.5
-            var sum = 0.0
-            var n = 0
-            val stepX = Math.max(1, w / 20)
-            val stepY = Math.max(1, h / 20)
+            var sum = 0.0; var n = 0
+            val stepX = Math.max(1, w / 20); val stepY = Math.max(1, h / 20)
             var y = 0
             while (y < h) {
                 var x = 0
                 while (x < w) {
                     val c = bmp.getPixel(x, y)
                     sum += (0.299 * Color.red(c) + 0.587 * Color.green(c) + 0.114 * Color.blue(c)) / 255.0
-                    n++
-                    x += stepX
+                    n++; x += stepX
                 }
                 y += stepY
             }
@@ -428,9 +403,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                     views.setTextViewText(rowId, "${i + 1}. ${names[i]}")
                     views.setInt(rowId, "setBackgroundColor", Color.TRANSPARENT)
                     views.setTextColor(rowId, color)
-                } else {
-                    views.setViewVisibility(rowId, View.GONE)
-                }
+                } else views.setViewVisibility(rowId, View.GONE)
             }
         }
 
