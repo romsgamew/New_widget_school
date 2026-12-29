@@ -91,7 +91,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
 
             views.setTextViewText(R.id.wDate, SimpleDateFormat("dd.MM.yyyy", Locale.getDefault()).format(now.time))
             views.setTextViewText(R.id.wDow, DAYS_FULL[dow - 1])
-            views.setTextViewText(R.id.wHoliday, holidayText(data, now))
+            views.setTextViewText(R.id.wHoliday, holidayText(context, data, now))
 
             views.setViewVisibility(R.id.wRightNote, View.GONE)
             views.setViewVisibility(R.id.wStars, View.GONE)
@@ -101,7 +101,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             views.setTextViewText(R.id.wEmptyRight, "")
 
             // ---- Каникулы ----
-            val hDate = holidayDate(data)
+            val hDate = holidayDate(context, data)
             if (hDate != null && isOnHoliday(now, hDate)) {
                 views.setTextViewText(R.id.wStatusTitle, "Каникулы! 🎉😎")
                 views.setTextColor(R.id.wStatusTitle, Color.parseColor("#D32F2F"))
@@ -123,13 +123,11 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 views.setTextViewText(R.id.wStatusSub, "Делай Д/З и делай что душе угодно!")
                 views.setTextViewText(R.id.wStatusDetail, timeNow)
 
-                val nextDayName = nextWorkDayName(dow)
+                val nextDayName = "Понедельник"
                 val nextLessons = dayLessonNames(data, nextDayName)
                 if (nextLessons.isNotEmpty()) {
-                    // Показываем реальные уроки следующего рабочего дня
                     showRows(views, nextLessons, textColor)
                 } else {
-                    // Если уроков на след. день тоже нет — подсказка
                     hideAllRows(views)
                     views.setViewVisibility(R.id.wRightNote, View.VISIBLE)
                     views.setTextViewText(R.id.wRightNote, "Уроки на след.\nрабочий день\nне заданы")
@@ -143,8 +141,6 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             val schedule = buildSchedule(data, dayName)
 
             if (schedule.isEmpty()) {
-                // Воскресенье уже обработано, суббота без уроков — тоже.
-                // Сюда попадаем, если будний день (Пн–Пт) без уроков.
                 views.setTextViewText(R.id.wStatusTitle, timeNow)
                 views.setTextViewText(R.id.wStatusSub, "")
                 views.setTextViewText(R.id.wStatusDetail, "")
@@ -233,15 +229,6 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             }
 
             mgr.updateAppWidget(widgetId, views)
-        }
-
-        private fun nextWorkDayName(dow: Int): String {
-            return when (dow) {
-                Calendar.SUNDAY -> "Понедельник"
-                Calendar.SATURDAY -> "Понедельник"
-                Calendar.FRIDAY -> "Понедельник"
-                else -> "Понедельник"
-            }
         }
 
         private fun isLight(color: Int): Boolean {
@@ -335,9 +322,10 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             return list
         }
 
-        private fun holidayDate(data: JSONObject): String? {
+        private fun holidayDate(context: Context, data: JSONObject): String? {
             val d = data.optString("holidayDate", "").trim()
-            return if (d.isNotEmpty()) d else null
+            if (d.isNotEmpty()) return d
+            return ScheduleStorage.getHoliday(context)
         }
 
         private fun isOnHoliday(now: Calendar, dateStr: String): Boolean {
@@ -351,8 +339,12 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             } catch (e: Exception) { false }
         }
 
-        private fun holidayText(data: JSONObject, now: Calendar): String {
-            val dateStr = data.optString("holidayDate", "").trim()
+        private fun holidayText(context: Context, data: JSONObject, now: Calendar): String {
+            var dateStr = data.optString("holidayDate", "").trim()
+            if (dateStr.isEmpty()) dateStr = ScheduleStorage.getHoliday(context) ?: ""
+            if (dateStr.isEmpty() && !ScheduleStorage.wasHolidayTried(context)) {
+                HolidayFetcher.fetchOnce(context)
+            }
             if (dateStr.isEmpty()) return "Время до каникул:\nукажите дату"
             val parts = dateStr.split("-")
             if (parts.size != 3) return "Время до каникул:\n$dateStr"
