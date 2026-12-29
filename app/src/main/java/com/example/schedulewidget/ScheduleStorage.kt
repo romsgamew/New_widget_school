@@ -5,8 +5,7 @@ import android.content.Context
 object ScheduleStorage {
     private const val PREFS = "schedule_prefs"
     private const val KEY = "schedule_json"
-    private const val KEY_HOLIDAY = "holiday_date"
-    private const val KEY_HOLIDAY_END = "holiday_end_date"
+    private const val KEY_HOLIDAYS = "holidays_json"
     private const val KEY_HOLIDAY_TRIED = "holiday_tried"
     private const val KEY_BG_COLOR = "widget_bg_color"
     private const val KEY_BG_IMAGE = "widget_bg_image"
@@ -19,21 +18,13 @@ object ScheduleStorage {
     fun loadRaw(context: Context): String =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, "{}") ?: "{}"
 
-    fun getHoliday(context: Context): String? =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_HOLIDAY, null)
-
-    fun setHoliday(context: Context, date: String?) {
+    fun setHolidaysJson(context: Context, json: String) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .edit().putString(KEY_HOLIDAY, date).apply()
+            .edit().putString(KEY_HOLIDAYS, json).apply()
     }
 
-    fun getHolidayEnd(context: Context): String? =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_HOLIDAY_END, null)
-
-    fun setHolidayEnd(context: Context, date: String?) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .edit().putString(KEY_HOLIDAY_END, date).apply()
-    }
+    fun getHolidaysJson(context: Context): String? =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_HOLIDAYS, null)
 
     fun wasHolidayTried(context: Context): Boolean =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_HOLIDAY_TRIED, false)
