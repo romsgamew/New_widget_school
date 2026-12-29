@@ -6,6 +6,7 @@ object ScheduleStorage {
     private const val PREFS = "schedule_prefs"
     private const val KEY = "schedule_json"
     private const val KEY_HOLIDAY = "holiday_date"
+    private const val KEY_HOLIDAY_END = "holiday_end_date"
     private const val KEY_HOLIDAY_TRIED = "holiday_tried"
     private const val KEY_BG_COLOR = "widget_bg_color"
     private const val KEY_BG_IMAGE = "widget_bg_image"
@@ -24,6 +25,14 @@ object ScheduleStorage {
     fun setHoliday(context: Context, date: String?) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit().putString(KEY_HOLIDAY, date).apply()
+    }
+
+    fun getHolidayEnd(context: Context): String? =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_HOLIDAY_END, null)
+
+    fun setHolidayEnd(context: Context, date: String?) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putString(KEY_HOLIDAY_END, date).apply()
     }
 
     fun wasHolidayTried(context: Context): Boolean =
