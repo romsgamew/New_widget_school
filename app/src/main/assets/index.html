@@ -221,8 +221,7 @@
   if (data.firstStart === undefined) data.firstStart = '08:00';
   if (!data.customLessonMin) data.customLessonMin = {};
   if (!data.customBreakMin) data.customBreakMin = {};
-  if (data.holidayDate === undefined) data.holidayDate = '';
-  if (data.holidayEndDate === undefined) data.holidayEndDate = '';
+  if (!data.holidays) data.holidays = [];
   if (data.unit === undefined) data.unit = 'middle';
 
   function save() {
@@ -620,41 +619,58 @@
     cardI.appendChild(toggleBtn); cardI.appendChild(indivWrap);
     c.appendChild(cardI);
 
-    // ---- Каникулы: начало и конец ----
+    // ---- Каникулы: список периодов ----
+    if (data.holidays.length === 0 && (data.holidayDate || data.holidayEndDate)) {
+      data.holidays = [{ start: data.holidayDate || '', end: data.holidayEndDate || '' }];
+    }
+
     var cardH = document.createElement('div');
     cardH.className = 'time-card';
     cardH.innerHTML = '<div class="time-card-title">🎉 Каникулы</div>';
 
-    var hRow1 = document.createElement('div');
-    hRow1.className = 'start-row';
-    var hLbl1 = document.createElement('label');
-    hLbl1.textContent = 'Начало:';
-    var hInp = document.createElement('input');
-    hInp.type = 'date';
-    hInp.className = 'time-input';
-    hInp.value = data.holidayDate || '';
-    hInp.addEventListener('change', function () {
-      data.holidayDate = hInp.value;
-      save(); updateNowWidget();
-    });
-    hRow1.appendChild(hLbl1); hRow1.appendChild(hInp);
-    cardH.appendChild(hRow1);
+    data.holidays.forEach(function (h, idx) {
+      var row = document.createElement('div');
+      row.style.cssText = 'display:flex;flex-direction:column;gap:6px;padding:10px;background:#2f2f3a;border-radius:10px;margin-bottom:10px;';
 
-    var hRow2 = document.createElement('div');
-    hRow2.className = 'start-row';
-    hRow2.style.marginTop = '8px';
-    var hLbl2 = document.createElement('label');
-    hLbl2.textContent = 'Конец:';
-    var hEndInp = document.createElement('input');
-    hEndInp.type = 'date';
-    hEndInp.className = 'time-input';
-    hEndInp.value = data.holidayEndDate || '';
-    hEndInp.addEventListener('change', function () {
-      data.holidayEndDate = hEndInp.value;
-      save(); updateNowWidget();
+      var r1 = document.createElement('div');
+      r1.className = 'start-row';
+      var l1 = document.createElement('label'); l1.textContent = 'Начало:';
+      var i1 = document.createElement('input'); i1.type = 'date'; i1.className = 'time-input';
+      i1.value = h.start || '';
+      i1.addEventListener('change', function () { h.start = i1.value; save(); updateNowWidget(); });
+      r1.appendChild(l1); r1.appendChild(i1);
+      row.appendChild(r1);
+
+      var r2 = document.createElement('div');
+      r2.className = 'start-row';
+      var l2 = document.createElement('label'); l2.textContent = 'Конец:';
+      var i2 = document.createElement('input'); i2.type = 'date'; i2.className = 'time-input';
+      i2.value = h.end || '';
+      i2.addEventListener('change', function () { h.end = i2.value; save(); updateNowWidget(); });
+      r2.appendChild(l2); r2.appendChild(i2);
+      row.appendChild(r2);
+
+      var del = document.createElement('button');
+      del.textContent = '✖ Удалить эти каникулы';
+      del.style.cssText = 'width:100%;padding:8px;background:#5a3a3a;border:none;border-radius:8px;color:#e88;font-size:12px;cursor:pointer;';
+      del.addEventListener('click', function () {
+        data.holidays.splice(idx, 1);
+        save(); updateNowWidget(); buildTimesUI();
+      });
+      row.appendChild(del);
+
+      cardH.appendChild(row);
     });
-    hRow2.appendChild(hLbl2); hRow2.appendChild(hEndInp);
-    cardH.appendChild(hRow2);
+
+    var addBtn = document.createElement('button');
+    addBtn.textContent = '＋ Добавить каникулы';
+    addBtn.style.cssText = 'width:100%;padding:10px;background:#667eea;border:none;border-radius:10px;color:#fff;font-size:14px;font-weight:600;cursor:pointer;';
+    addBtn.addEventListener('click', function () {
+      data.holidays.push({ start: '', end: '' });
+      save();
+      buildTimesUI();
+    });
+    cardH.appendChild(addBtn);
 
     c.appendChild(cardH);
 
@@ -863,7 +879,7 @@
           lessons: {}, lessonTimes: {},
           defaultLessonMin: 45, defaultBreakMin: 10, firstStart: '08:00',
           customLessonMin: {}, customBreakMin: {},
-          holidayDate: '', holidayEndDate: '', unit: 'middle'
+          holidays: [], unit: 'middle'
         };
         save();
         location.reload();
