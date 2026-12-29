@@ -12,7 +12,7 @@ import java.util.concurrent.Executors
 object HolidayFetcher {
     // Сюда вставь ссылку на JSON вида {"holidayDate":"2027-01-10"}.
     // Пример: "https://твой_логин.github.io/New_widget_school/holiday.json"
-    private const val URL_STR = ""
+    private const val URL_STR = "https://romsgamew.github.io/New_widget_school/holiday.json"
 
     private val executor = Executors.newSingleThreadExecutor()
 
