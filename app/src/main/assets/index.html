@@ -619,11 +619,7 @@
     cardI.appendChild(toggleBtn); cardI.appendChild(indivWrap);
     c.appendChild(cardI);
 
-    // ---- Каникулы: список периодов ----
-    if (data.holidays.length === 0 && (data.holidayDate || data.holidayEndDate)) {
-      data.holidays = [{ start: data.holidayDate || '', end: data.holidayEndDate || '' }];
-    }
-
+    // ---- Каникулы ----
     var cardH = document.createElement('div');
     cardH.className = 'time-card';
     cardH.innerHTML = '<div class="time-card-title">🎉 Каникулы</div>';
