@@ -1,4 +1,4 @@
-﻿package com.example.schedulewidget
+package com.example.schedulewidget
 
 import android.content.Context
 import android.net.ConnectivityManager
@@ -10,33 +10,41 @@ import java.net.URL
 import java.util.concurrent.Executors
 
 object HolidayFetcher {
+    // Сюда вставь ссылку на JSON вида {"holidayDate":"2027-01-10"}.
+    // Пример: "https://твой_логин.github.io/New_widget_school/holiday.json"
     private const val URL_STR = ""
+
     private val executor = Executors.newSingleThreadExecutor()
 
     fun fetchOnce(context: Context) {
-        if (URL_STR.isBlank()) {
-            ScheduleStorage.setHolidayTried(context)
-            return
-        }
+        if (URL_STR.isBlank()) return
+
         val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
         @Suppress("DEPRECATION")
         val hasNet = cm?.activeNetworkInfo?.isConnected == true
         if (!hasNet) return
 
         executor.execute {
+            var ok = false
             try {
                 val conn = URL(URL_STR).openConnection() as HttpURLConnection
                 conn.connectTimeout = 5000
                 conn.readTimeout = 5000
+                conn.requestMethod = "GET"
                 if (conn.responseCode == 200) {
                     val body = conn.inputStream.bufferedReader().readText()
                     val date = JSONObject(body).optString("holidayDate", "").trim()
-                    if (date.isNotEmpty()) ScheduleStorage.setHoliday(context, date)
+                    if (date.isNotEmpty()) {
+                        ScheduleStorage.setHoliday(context, date)
+                        ok = true
+                    }
                 }
             } catch (_: Exception) {
             } finally {
-                ScheduleStorage.setHolidayTried(context)
-                Handler(Looper.getMainLooper()).post { ScheduleWidgetProvider.updateAll(context) }
+                if (ok) ScheduleStorage.setHolidayTried(context)
+                Handler(Looper.getMainLooper()).post {
+                    ScheduleWidgetProvider.updateAll(context)
+                }
             }
         }
     }
